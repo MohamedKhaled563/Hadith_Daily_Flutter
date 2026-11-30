@@ -46,6 +46,8 @@ void main() {
       'lib/data/journey/weekly_board.dart',
       'lib/data/journey/reading_tracker.dart',
       'lib/data/services/notification_planner.dart',
+      'lib/data/notifications/notification_catalog.dart',
+      'lib/data/notifications/notification_texts.dart',
     ];
 
     test('the journey rules import no Flutter and no Firebase', () {
@@ -115,6 +117,9 @@ void main() {
 
     final readerFacing = [
       File('lib/data/journey/journey_copy.dart'),
+      // The defaults of every notification. What an admin types in the
+      // dashboard is theirs, and is not held to these rules.
+      File('lib/data/notifications/notification_catalog.dart'),
       ...dartFiles('lib/features/journey'),
       ...dartFiles('lib/features/memorize'),
       File('lib/features/hadith/hadith_detail_screen.dart'),
