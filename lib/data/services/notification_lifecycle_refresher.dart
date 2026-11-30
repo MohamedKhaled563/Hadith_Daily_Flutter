@@ -149,9 +149,7 @@ class NotificationLifecycleRefresher with WidgetsBindingObserver {
   Future<NotificationScheduleResult?> refresh({bool force = false}) async {
     final now = _clock();
     if (!force && !shouldRefresh(now)) return null;
-    if (!force &&
-        !_state.morningReminderEnabled &&
-        !_state.eveningReminderEnabled) {
+    if (!force && !_state.anyReminderEnabled) {
       // Nothing to top up. Not marked as refreshed, so the first resume
       // after switching a reminder back on is not throttled away. A forced
       // run still goes through: reminders switched off on another phone reach
@@ -165,6 +163,8 @@ class NotificationLifecycleRefresher with WidgetsBindingObserver {
       morningTime: _state.morningReminderTime,
       eveningEnabled: _state.eveningReminderEnabled,
       eveningTime: _state.eveningReminderTime,
+      reviewEnabled: _state.reviewReminderEnabled,
+      reviewTime: _state.reviewReminderTime,
     );
     _lastResult = result;
     if (!result.succeeded) {

@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen>
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
     final state = AppStateController();
-    if (!state.morningReminderEnabled && !state.eveningReminderEnabled) return;
+    if (!state.anyReminderEnabled) return;
     await offerReminders(context);
   }
 
@@ -660,8 +660,7 @@ class _HeartbeatHadithCircleState extends State<_HeartbeatHadithCircle>
     // What stays is the reliability tip, which genuinely needs a
     // BuildContext and a mounted screen to show itself on.
     final state = AppStateController();
-    final anyReminderEnabled =
-        state.morningReminderEnabled || state.eveningReminderEnabled;
+    final anyReminderEnabled = state.anyReminderEnabled;
 
     // A granted permission only means the OS *will* show a notification if
     // asked to — MIUI and several other OEMs (plus iOS Focus/Do Not

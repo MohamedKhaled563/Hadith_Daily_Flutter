@@ -192,6 +192,11 @@ class NotificationScheduler {
   /// generic text back.
   PlannedReminder? Function(DateTime at, ReminderSlot slot)? planner;
 
+  /// What the review reminder firing at a given moment says, or null when no
+  /// review is due then. Set once at app start, like [planner]. Without it
+  /// no review reminder is ever scheduled, and any left queued are cleared.
+  PlannedReminder? Function(DateTime at)? reviewPlanner;
+
   /// Fires whenever the reader taps a reminder while the app is running
   /// (foreground or backgrounded) — a plain tap signal, not the tapped
   /// notification's own text: the reminder pool (`notificationMessages`) is
@@ -230,6 +235,16 @@ class NotificationScheduler {
   /// a later approval replaces an earlier one rather than stacking up.
   @visibleForTesting
   static const submissionApprovedId = 1000;
+
+  /// The review reminders' ids: one per day of the window, this plus the
+  /// day's offset. Clear of the daily slots and of [submissionApprovedId],
+  /// so laying one never cancels the other.
+  @visibleForTesting
+  static const reviewIdBase = 2000;
+
+  /// The review reminder's time until the reader picks one: after the
+  /// morning message rather than on top of it.
+  static const defaultReviewTime = TimeOfDay(hour: 9, minute: 0);
 
   static void _onNotificationResponse(NotificationResponse response) {
     if (response.payload == submissionApprovedPayload) {
@@ -489,6 +504,8 @@ class NotificationScheduler {
     required TimeOfDay morningTime,
     required bool eveningEnabled,
     required TimeOfDay eveningTime,
+    bool reviewEnabled = false,
+    TimeOfDay reviewTime = defaultReviewTime,
   }) async {
     final myGeneration = ++_rescheduleGeneration;
     bool superseded() => _rescheduleGeneration != myGeneration;
@@ -502,7 +519,7 @@ class NotificationScheduler {
       await _ensureInitialized();
 
       var permissionGranted = true;
-      if (morningEnabled || eveningEnabled) {
+      if (morningEnabled || eveningEnabled || reviewEnabled) {
         // Only reads the permission. This used to request it, which put the
         // system dialog on a new install's first screen, before the reader
         // had seen any reason to say yes. See [askOnce].
@@ -601,7 +618,7 @@ class NotificationScheduler {
           title: plannedMorning?.title ?? 'رسالة الصباح',
           body: plannedMorning?.body ?? displayMessageText(morning?.text ?? ''),
           payload: plannedMorning?.payload ?? morning?.id ?? '',
-          personal: plannedMorning != null,
+          details: plannedMorning != null ? progressDetails : _dailyDetails,
           now: now,
           scheduleMode: scheduleMode,
           pending: pending,
@@ -617,12 +634,35 @@ class NotificationScheduler {
           title: plannedEvening?.title ?? 'تأمل المساء',
           body: plannedEvening?.body ?? displayMessageText(evening?.text ?? ''),
           payload: plannedEvening?.payload ?? evening?.id ?? '',
-          personal: plannedEvening != null,
+          details: plannedEvening != null ? progressDetails : _dailyDetails,
           now: now,
           scheduleMode: scheduleMode,
           pending: pending,
         );
         if (eveningScheduled) scheduledCount++;
+
+        // Walked even when switched off, so switching off takes the queued
+        // ones back out.
+        final review = reviewEnabled
+            ? reviewPlanner?.call(resolveScheduledTime(day, reviewTime))
+            : null;
+        final reviewScheduled = await _syncOne(
+          id: reviewIdBase + offset,
+          day: day,
+          time: reviewTime,
+          enabled: review != null,
+          title: review?.title ?? '',
+          body: review?.body ?? '',
+          payload: review?.payload ?? '',
+          details: reviewDetails,
+          now: now,
+          scheduleMode: scheduleMode,
+          pending: pending,
+          // Today's review, once done (or switched off), has nothing left to
+          // ask: take it out of the shade too, not only out of the queue.
+          clearDelivered: offset == 0 && review == null,
+        );
+        if (reviewScheduled) scheduledCount++;
       }
 
       return NotificationScheduleResult(
@@ -680,6 +720,9 @@ class NotificationScheduler {
   /// at a time the reader had just changed away from. A *pending* id has not
   /// fired yet, so cancelling it cannot dismiss anything from the shade;
   /// a delivered one is no longer pending, so it still stays untouched.
+  ///
+  /// [clearDelivered] is the one exception: a delivered notification whose
+  /// reason is gone (today's review, once done) is taken out of the shade.
   Future<bool> _syncOne({
     required int id,
     required DateTime day,
@@ -688,25 +731,23 @@ class NotificationScheduler {
     required String title,
     required String body,
     required String payload,
-    required bool personal,
+    required NotificationDetails details,
     required DateTime now,
     required AndroidScheduleMode scheduleMode,
     required Set<int> pending,
+    bool clearDelivered = false,
   }) async {
     final scheduled = resolveScheduledTime(day, time);
     if (isInPast(scheduled, now)) {
-      if (!pending.contains(id)) return false;
-      // Stale alarm from a previous, later time for this same slot.
+      if (!pending.contains(id) && !clearDelivered) return false;
+      // A stale alarm from a previous, later time for this same slot, or a
+      // delivered one with nothing left to say.
       await _plugin.cancel(id);
       return false;
     }
 
     await _plugin.cancel(id);
     if (!enabled) return false;
-
-    // Its own channel for lines about the reader's progress, so someone can
-    // mute those in the OS and keep their daily messages.
-    final details = personal ? progressDetails : _dailyDetails;
 
     // Tagged with a location built from the device's own live offset
     // (_deviceLocation), not a named IANA zone: flutter_local_notifications'
@@ -746,6 +787,23 @@ class NotificationScheduler {
     iOS: DarwinNotificationDetails(),
   );
 
+  /// Reviews of memorized hadiths, on a channel of their own: a reader can
+  /// mute these, or the progress lines, in the OS without losing the other,
+  /// and neither costs them their daily messages.
+  @visibleForTesting
+  static const reviewDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'memo_reviews',
+      'مراجعة المحفوظ',
+      channelDescription: 'تذكير حين يحين موعد مراجعة حديث حفظته',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  // Its own channel for lines about the reader's progress, so someone can
+  // mute those in the OS and keep their daily messages.
   @visibleForTesting
   static const progressDetails = NotificationDetails(
     android: AndroidNotificationDetails(

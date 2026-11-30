@@ -120,6 +120,7 @@ void notificationLifecycleSuite() {
     state = AppStateController();
     state.toggleMorningReminder(true);
     state.toggleEveningReminder(false);
+    state.toggleReviewReminder(false);
     state.setMorningReminderTime(const TimeOfDay(hour: 23, minute: 59));
   });
 
@@ -137,7 +138,7 @@ void notificationLifecycleSuite() {
       expect(result.scheduledCount, 14);
     });
 
-    test('does nothing when both reminders are off', () async {
+    test('does nothing when every reminder is off', () async {
       state.toggleMorningReminder(false);
       state.toggleEveningReminder(false);
       final refresher = NotificationLifecycleRefresher(
@@ -147,6 +148,17 @@ void notificationLifecycleSuite() {
 
       expect(await refresher.refresh(), isNull);
       expect(scheduleCalls, 0);
+    });
+
+    test('the review reminder alone keeps the window topped up', () async {
+      state.toggleMorningReminder(false);
+      state.toggleReviewReminder(true);
+      final refresher = NotificationLifecycleRefresher(
+        scheduler: scheduler,
+        state: state,
+      );
+
+      expect(await refresher.refresh(), isNotNull);
     });
 
     test(
@@ -425,6 +437,74 @@ void notificationLifecycleSuite() {
     test('half a setting is not one to adopt', () {
       expect(ReminderPrefs.fromJson({'morningOn': true}), isNull);
       expect(ReminderPrefs.fromJson(null), isNull);
+    });
+
+    test('the review reminder goes to the account and back', () {
+      const prefs = ReminderPrefs(
+        morningOn: true,
+        morning: '08:30',
+        eveningOn: false,
+        evening: '20:00',
+        reviewOn: false,
+        review: '10:15',
+      );
+      expect(ReminderPrefs.fromJson(prefs.toJson()), prefs);
+    });
+
+    test('an account saved before the review reminder still reads', () {
+      final prefs = ReminderPrefs.fromJson({
+        'morningOn': true,
+        'morning': '08:30',
+        'eveningOn': true,
+        'evening': '20:00',
+      })!;
+      expect(prefs.reviewOn, isNull);
+      expect(prefs.review, isNull);
+      expect(prefs.toJson().containsKey('reviewOn'), isFalse);
+    });
+
+    test('the account\'s review reminder reaches a new phone', () async {
+      await signedInTo(const ReminderPrefs(
+        morningOn: true,
+        morning: '08:30',
+        eveningOn: true,
+        evening: '20:00',
+        reviewOn: false,
+        review: '10:15',
+      ));
+
+      expect(state.reviewReminderEnabled, isFalse);
+      expect(state.reviewReminderTime, const TimeOfDay(hour: 10, minute: 15));
+    });
+
+    test('an account without one takes this phone\'s, and keeps it', () async {
+      state.toggleReviewReminder(true);
+      state.setReviewReminderTime(const TimeOfDay(hour: 9, minute: 40));
+      await signedInTo(const ReminderPrefs(
+        morningOn: false,
+        morning: '06:15',
+        eveningOn: true,
+        evening: '21:45',
+      ));
+
+      // The account's own settings still win.
+      expect(state.morningReminderEnabled, isFalse);
+      expect(state.morningReminderTime, const TimeOfDay(hour: 6, minute: 15));
+      // Its missing review reminder is filled in, not read as off.
+      expect(state.reviewReminderEnabled, isTrue);
+      expect(state.reviewReminderTime, const TimeOfDay(hour: 9, minute: 40));
+      final saved = store.dataOf('reader').prefs!;
+      expect(saved.reviewOn, isTrue);
+      expect(saved.review, '09:40');
+      expect(saved.morning, '06:15');
+    });
+
+    test('a change to the review reminder is saved to the account', () async {
+      await signedInTo(null);
+
+      state.setReviewReminderTime(const TimeOfDay(hour: 11, minute: 5));
+
+      expect(store.dataOf('reader').prefs?.review, '11:05');
     });
 
     test('a reading keeps the settings', () {

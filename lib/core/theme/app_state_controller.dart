@@ -27,6 +27,9 @@ class AppStateController extends ChangeNotifier {
   static const _keyEveningReminderEnabled = 'settings.eveningReminderEnabled';
   static const _keyEveningReminderHour = 'settings.eveningReminderHour';
   static const _keyEveningReminderMinute = 'settings.eveningReminderMinute';
+  static const _keyReviewReminderEnabled = 'settings.reviewReminderEnabled';
+  static const _keyReviewReminderHour = 'settings.reviewReminderHour';
+  static const _keyReviewReminderMinute = 'settings.reviewReminderMinute';
 
   SharedPreferences? _prefs;
 
@@ -55,6 +58,14 @@ class AppStateController extends ChangeNotifier {
     if (eveningHour != null && eveningMinute != null) {
       _eveningReminderTime =
           TimeOfDay(hour: eveningHour, minute: eveningMinute);
+    }
+
+    _reviewReminderEnabled =
+        prefs.getBool(_keyReviewReminderEnabled) ?? _reviewReminderEnabled;
+    final reviewHour = prefs.getInt(_keyReviewReminderHour);
+    final reviewMinute = prefs.getInt(_keyReviewReminderMinute);
+    if (reviewHour != null && reviewMinute != null) {
+      _reviewReminderTime = TimeOfDay(hour: reviewHour, minute: reviewMinute);
     }
 
     JourneyRepository().listenable.addListener(syncRemindersWithAccount);
@@ -170,6 +181,22 @@ class AppStateController extends ChangeNotifier {
   TimeOfDay _eveningReminderTime = const TimeOfDay(hour: 20, minute: 0);
   TimeOfDay get eveningReminderTime => _eveningReminderTime;
 
+  /// The review reminder: its own switch and time, so a reader can keep their
+  /// daily messages and their reviews apart. It only ever fires on a day a
+  /// memorized hadith is due. The default matches
+  /// NotificationScheduler.defaultReviewTime.
+  bool _reviewReminderEnabled = true;
+  bool get reviewReminderEnabled => _reviewReminderEnabled;
+
+  TimeOfDay _reviewReminderTime = const TimeOfDay(hour: 9, minute: 0);
+  TimeOfDay get reviewReminderTime => _reviewReminderTime;
+
+  /// Whether any reminder at all is on.
+  bool get anyReminderEnabled =>
+      _morningReminderEnabled ||
+      _eveningReminderEnabled ||
+      _reviewReminderEnabled;
+
   // There were `soundEnabled`/`vibrationEnabled` flags here, persisted on
   // every launch and read by nothing: no settings tile ever exposed them and
   // the notification details never consulted them — the same "state existed
@@ -179,12 +206,14 @@ class AppStateController extends ChangeNotifier {
   // a fresh channel id per combination, which is a feature decision rather
   // than something to smuggle in behind a dead field.
 
-  /// The two reminders as the account stores them.
+  /// The reminders as the account stores them.
   ReminderPrefs get reminderPrefs => ReminderPrefs(
         morningOn: _morningReminderEnabled,
         morning: _formatTime(_morningReminderTime),
         eveningOn: _eveningReminderEnabled,
         evening: _formatTime(_eveningReminderTime),
+        reviewOn: _reviewReminderEnabled,
+        review: _formatTime(_reviewReminderTime),
       );
 
   static String _formatTime(TimeOfDay time) =>
@@ -217,9 +246,27 @@ class AppStateController extends ChangeNotifier {
     final morning = _parseTime(account.morning);
     final evening = _parseTime(account.evening);
     if (morning == null || evening == null) return;
-    _storeMorningReminder(account.morningOn, morning);
-    _storeEveningReminder(account.eveningOn, evening);
-    notifyListeners();
+    // An account saved before the review reminder existed has none: this
+    // phone's stands in, and is written back so the account has it too.
+    final accountReview = account.review;
+    final review = accountReview == null
+        ? _reviewReminderTime
+        : _parseTime(accountReview) ?? _reviewReminderTime;
+    final merged = ReminderPrefs(
+      morningOn: account.morningOn,
+      morning: account.morning,
+      eveningOn: account.eveningOn,
+      evening: account.evening,
+      reviewOn: account.reviewOn ?? _reviewReminderEnabled,
+      review: _formatTime(review),
+    );
+    if (merged != reminderPrefs) {
+      _storeMorningReminder(account.morningOn, morning);
+      _storeEveningReminder(account.eveningOn, evening);
+      _storeReviewReminder(merged.reviewOn!, review);
+      notifyListeners();
+    }
+    if (merged != account) journey.saveReminderPrefs(merged);
   }
 
   void _storeMorningReminder(bool enabled, TimeOfDay time) {
@@ -236,6 +283,14 @@ class AppStateController extends ChangeNotifier {
     _prefs?.setBool(_keyEveningReminderEnabled, enabled);
     _prefs?.setInt(_keyEveningReminderHour, time.hour);
     _prefs?.setInt(_keyEveningReminderMinute, time.minute);
+  }
+
+  void _storeReviewReminder(bool enabled, TimeOfDay time) {
+    _reviewReminderEnabled = enabled;
+    _reviewReminderTime = time;
+    _prefs?.setBool(_keyReviewReminderEnabled, enabled);
+    _prefs?.setInt(_keyReviewReminderHour, time.hour);
+    _prefs?.setInt(_keyReviewReminderMinute, time.minute);
   }
 
   void _remindersChanged() {
@@ -260,6 +315,16 @@ class AppStateController extends ChangeNotifier {
 
   void setEveningReminderTime(TimeOfDay time) {
     _storeEveningReminder(_eveningReminderEnabled, time);
+    _remindersChanged();
+  }
+
+  void toggleReviewReminder(bool value) {
+    _storeReviewReminder(value, _reviewReminderTime);
+    _remindersChanged();
+  }
+
+  void setReviewReminderTime(TimeOfDay time) {
+    _storeReviewReminder(_reviewReminderEnabled, time);
     _remindersChanged();
   }
 

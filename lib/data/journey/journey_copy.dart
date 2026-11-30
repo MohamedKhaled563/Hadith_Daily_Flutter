@@ -214,11 +214,35 @@ class JourneyCopy {
         : 'لا بأس، لهذا وُضعت المراجعة. نعود إليه $when.';
   }
 
-  /// The morning reminder when a review is due.
-  static JourneyMessage reviewDue(String title) => JourneyMessage(
+  /// The review reminder on the day a review is due. [title] is null when
+  /// the hadith cannot be named, which still leaves something worth saying.
+  static JourneyMessage reviewDue(String? title) => JourneyMessage(
         title: 'مراجعة قصيرة',
-        body: 'هل ما زلت تذكر «$title»؟ دقيقة واحدة تكفي.',
+        body: title == null
+            ? 'حان موعد مراجعة حديث حفظته. دقيقة واحدة تكفي.'
+            : 'هل ما زلت تذكر «$title»؟ دقيقة واحدة تكفي.',
       );
+
+  /// The one follow-up, the day after a review that was not done. Says
+  /// nothing of when it fell due, which may be longer ago than yesterday.
+  static JourneyMessage reviewLate(String? title) => JourneyMessage(
+        title: 'مراجعة تنتظرك',
+        body: title == null
+            ? 'ما زالت مراجعة حديث حفظته تنتظرك. دقيقة واحدة تكفي.'
+            : 'ما زالت مراجعة «$title» تنتظرك. دقيقة واحدة تكفي.',
+      );
+
+  /// Several reviews on one day, in a single reminder. [title] is the one a
+  /// tap opens.
+  static JourneyMessage reviewsDue(String? title, int count) {
+    final first = count == 2 ? 'أولهما' : 'أولها';
+    return JourneyMessage(
+      title: 'مراجعات اليوم',
+      body: title == null
+          ? 'حان موعد مراجعة ${arabicHadithCount(count)} مما حفظته.'
+          : 'حان موعد مراجعة ${arabicHadithCount(count)}، $first «$title».',
+    );
+  }
 
   /// The weekly board. Joining is optional and off until the reader turns it
   /// on, so every line here says what will be shown, and to whom.
@@ -310,6 +334,20 @@ String arabicDayCount(int count, {bool consecutive = false}) {
   };
   final suffix = consecutive ? ' متتالية' : '';
   return '${toArabicDigits(count)} $noun$suffix';
+}
+
+/// [count] hadiths as the object of a phrase («مراجعة …»): حديث واحد،
+/// حديثين، ٣ أحاديث، ١١ حديثاً، ١٠٠ حديث.
+String arabicHadithCount(int count) {
+  if (count == 1) return 'حديث واحد';
+  if (count == 2) return 'حديثين';
+  final tail = count % 100;
+  final noun = switch (tail) {
+    >= 3 && <= 10 => 'أحاديث',
+    >= 11 => 'حديثاً',
+    _ => 'حديث',
+  };
+  return '${toArabicDigits(count)} $noun';
 }
 
 /// [count] messages in the form that number takes: رسالة واحدة، رسالتان،
