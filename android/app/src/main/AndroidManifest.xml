@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.prodktstudio.tayebqalbak">
     <!-- Android 13+ requires this at runtime before any notification can
          show — NotificationScheduler requests it the first time a reminder
@@ -17,6 +18,13 @@
     <!-- Lets ScheduledNotificationBootReceiver re-arm reminders after a
          device reboot (the ones AlarmManager drops on power-off). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Hadith recordings keep playing with the screen off, with controls on
+         the lock screen (just_audio_background, lib/data/services/
+         hadith_audio.dart). Google Play asks for a short foreground-service
+         declaration for mediaPlayback in the Play Console. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <application
         android:label="طيّب قلبك"
         android:name="${applicationName}"
@@ -52,6 +60,24 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- The playing hadith recording: the foreground service that keeps it
+             going with the screen off, and the receiver for headset and
+             lock-screen buttons. -->
+        <service android:name="com.ryanheise.audioservice.AudioService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true"
+            tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
         <!-- flutter_local_notifications (18.x) no longer registers these in its
              own manifest — without them here, AlarmManager fires but there's no
              receiver component to deliver the broadcast to, so scheduled

@@ -14,6 +14,8 @@ import '../../data/journey/journey_copy.dart';
 import '../../data/journey/journey_repository.dart';
 import '../../data/journey/memorization.dart';
 import '../../data/models/hadith.dart';
+import '../../data/services/hadith_audio.dart';
+import '../hadith/hadith_audio_player.dart';
 
 /// The three steps of learning one part of a hadith by heart.
 enum MemoStep { read, complete, recite }
@@ -56,8 +58,32 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
   bool _shown = false;
   final Set<int> _revealed = {};
 
+  final _audio = HadithAudio();
+
+  /// Hearing it would give the recital away, so the recording is there to
+  /// learn from, and to check against once the text is shown again.
+  bool get _canListen => _step != MemoStep.recite || _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    _audio.attach(widget.hadith.number);
+  }
+
+  @override
+  void dispose() {
+    // Repeat and the slower speed are for here; the reading screen beneath
+    // may carry on with the same recording.
+    if (_audio.current.value == widget.hadith.number) {
+      _audio.resetPractice();
+    }
+    _audio.detach(widget.hadith.number);
+    super.dispose();
+  }
+
   void _go(MemoStep step, {int level = 1}) {
     AppHaptics.selection();
+    if (step == MemoStep.recite) _audio.pauseIfPlaying(widget.hadith.number);
     setState(() {
       _step = step;
       _level = level;
@@ -140,6 +166,10 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
                 28 + MediaQuery.viewPaddingOf(context).bottom,
               ),
               children: [
+                if (_canListen) ...[
+                  HadithAudioPlayer(hadith: widget.hadith, practice: true),
+                  const SizedBox(height: 12),
+                ],
                 ParchmentCard(
                   elevated: true,
                   child: switch (_step) {
@@ -286,6 +316,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
   late final bool _due =
       _journey.data.memoOf(widget.hadith.number).isDue(_journey.today);
 
+  final _audio = HadithAudio();
+
+  @override
+  void initState() {
+    super.initState();
+    _audio.attach(widget.hadith.number);
+  }
+
+  @override
+  void dispose() {
+    _audio.detach(widget.hadith.number);
+    super.dispose();
+  }
+
   void _answer(bool remembered) {
     final outcome = _journey.review(
       widget.hadith.number,
@@ -327,6 +371,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 28 + MediaQuery.viewPaddingOf(context).bottom,
               ),
               children: [
+                // Only once the text is shown: before that, hearing it would
+                // be the answer.
+                if (_shown) ...[
+                  HadithAudioPlayer(hadith: widget.hadith),
+                  const SizedBox(height: 12),
+                ],
                 ParchmentCard(
                   elevated: true,
                   child: HiddenText(

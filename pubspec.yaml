@@ -52,6 +52,12 @@ dependencies:
   # Calls the email-code functions (functions/src/index.ts): send a code,
   # check it, and discard a mistyped new account. Needs the Blaze plan.
   cloud_functions: ^6.5.1
+  # The recited hadith (lib/data/services/hadith_audio.dart): bundled
+  # recordings, played offline, with lock-screen controls from
+  # just_audio_background and the speech audio session from audio_session.
+  just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
+  audio_session: ^0.2.4
 
 dev_dependencies:
   flutter_test:
@@ -87,6 +93,9 @@ flutter:
     # "الأربعون_النووية_رسائل_يومية.xlsx" by tool/import_hadiths_v2.py and
     # tool/import_daily_messages_v2.py — do not hand-edit them.
     - assets/data/
+    # One recording per hadith, hadith_01.mp3 … hadith_42.mp3, made from the
+    # studio files by tool/encode_hadith_audio.py (HadithAudio plays them).
+    - assets/audio/
 
   # Bundled so the app renders correctly offline and on first launch.
   # Previously these came from google_fonts, which registers variant-qualified
