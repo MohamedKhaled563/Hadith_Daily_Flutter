@@ -280,7 +280,7 @@ def verify_notification_texts(uid_a: str, token_a: str, token_admin: str) -> Non
     today = text(
         enabled={"booleanValue": True},
         title={"stringValue": "حديث اليوم"},
-        body={"stringValue": "«{hadith}»، {minutes} تقريباً."},
+        body={"stringValue": "«{الحديث}»، {المدة} تقريباً."},
         updatedAt={"timestampValue": "2026-11-30T08:00:00Z"},
         updatedBy={"stringValue": "admin@test"},
     )

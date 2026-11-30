@@ -98,8 +98,34 @@ const kChannelProgress = 'تقدّم القراءة';
 const kChannelReviews = 'مراجعة المحفوظ';
 const kChannelSubmissions = 'مشاركاتك';
 
-const _hadith =
-    TextPlaceholder('hadith', 'عنوان الحديث', 'إنما الأعمال بالنيات');
+/// The names of the values a notification's words may use, in Arabic so
+/// they read naturally inside the Arabic text an admin edits.
+abstract final class Placeholders {
+  static const hadith = 'الحديث';
+  static const readingTime = 'المدة';
+  static const streak = 'الاستمرارية';
+  static const weekDays = 'أيام القراءة';
+  static const weekMinutes = 'دقائق الأسبوع';
+  static const lastWeekMinutes = 'دقائق الأسبوع الماضي';
+  static const count = 'العدد';
+  static const first = 'أولها';
+}
+
+const _hadith = TextPlaceholder(
+  Placeholders.hadith,
+  'عنوان الحديث',
+  'إنما الأعمال بالنيات',
+);
+const _weekDays = TextPlaceholder(
+  Placeholders.weekDays,
+  'أيام القراءة هذا الأسبوع',
+  '٤ أيام',
+);
+const _weekMinutes = TextPlaceholder(
+  Placeholders.weekMinutes,
+  'دقائق القراءة هذا الأسبوع',
+  '١٢ دقيقة',
+);
 
 /// The keys, so code never spells one by hand.
 abstract final class NotificationKeys {
@@ -170,10 +196,10 @@ const kNotificationKinds = <NotificationKind>[
     when: 'مكان رسالة الصباح، لقارئ مسجّل قرأ أمس ولم يقرأ اليوم بعد.',
     channel: kChannelProgress,
     title: 'حديث اليوم',
-    body: '«{hadith}»، {minutes} تقريباً.',
+    body: '«{الحديث}»، {المدة} تقريباً.',
     placeholders: [
       _hadith,
-      TextPlaceholder('minutes', 'مدة قراءته', 'دقيقتان'),
+      TextPlaceholder(Placeholders.readingTime, 'مدة قراءته', 'دقيقتان'),
     ],
   ),
   NotificationKind(
@@ -184,9 +210,13 @@ const kNotificationKinds = <NotificationKind>[
         'اليوم بعد.',
     channel: kChannelProgress,
     title: 'لم نقرأ اليوم بعد',
-    body: '{streak}. حديث قصير قبل النوم؟',
+    body: '{الاستمرارية}. حديث قصير قبل النوم؟',
     placeholders: [
-      TextPlaceholder('streak', 'أيام الاستمرارية', '٥ أيام متتالية'),
+      TextPlaceholder(
+        Placeholders.streak,
+        'أيام الاستمرارية',
+        '٥ أيام متتالية',
+      ),
     ],
   ),
   NotificationKind(
@@ -207,7 +237,7 @@ const kNotificationKinds = <NotificationKind>[
         'يذكّره التطبيق بقراءته.',
     channel: kChannelProgress,
     title: 'مكانك محفوظ',
-    body: 'توقفنا عند «{hadith}». نكمل حين يناسبك.',
+    body: 'توقفنا عند «{الحديث}». نكمل حين يناسبك.',
     placeholders: [_hadith],
   ),
   NotificationKind(
@@ -218,12 +248,16 @@ const kNotificationKinds = <NotificationKind>[
         'الأسبوع الماضي أيضاً.',
     channel: kChannelProgress,
     title: 'حصاد الأسبوع',
-    body: '{days} و{minutes} مع الحديث. الأسبوع الماضي كانت '
-        '{lastWeekMinutes}.',
+    body: '{أيام القراءة} و{دقائق الأسبوع} مع الحديث. الأسبوع الماضي كانت '
+        '{دقائق الأسبوع الماضي}.',
     placeholders: [
-      TextPlaceholder('days', 'أيام القراءة هذا الأسبوع', '٤ أيام'),
-      TextPlaceholder('minutes', 'دقائق هذا الأسبوع', '١٢ دقيقة'),
-      TextPlaceholder('lastWeekMinutes', 'دقائق الأسبوع الماضي', '٩ دقائق'),
+      _weekDays,
+      _weekMinutes,
+      TextPlaceholder(
+        Placeholders.lastWeekMinutes,
+        'دقائق القراءة الأسبوع الماضي',
+        '٩ دقائق',
+      ),
     ],
   ),
   NotificationKind(
@@ -233,11 +267,8 @@ const kNotificationKinds = <NotificationKind>[
     when: 'مثل حصاد الأسبوع، حين لا يكون للقارئ أسبوع ماضٍ يُقارن به.',
     channel: kChannelProgress,
     title: 'حصاد الأسبوع',
-    body: '{days} و{minutes} مع الحديث.',
-    placeholders: [
-      TextPlaceholder('days', 'أيام القراءة هذا الأسبوع', '٤ أيام'),
-      TextPlaceholder('minutes', 'دقائق هذا الأسبوع', '١٢ دقيقة'),
-    ],
+    body: '{أيام القراءة} و{دقائق الأسبوع} مع الحديث.',
+    placeholders: [_weekDays, _weekMinutes],
   ),
   NotificationKind(
     key: NotificationKeys.reviewDue,
@@ -247,7 +278,7 @@ const kNotificationKinds = <NotificationKind>[
         'حفظه قارئ مسجّل.',
     channel: kChannelReviews,
     title: 'مراجعة قصيرة',
-    body: 'هل ما زلت تذكر «{hadith}»؟ دقيقة واحدة تكفي.',
+    body: 'هل ما زلت تذكر «{الحديث}»؟ دقيقة واحدة تكفي.',
     placeholders: [_hadith],
   ),
   NotificationKind(
@@ -257,7 +288,7 @@ const kNotificationKinds = <NotificationKind>[
     when: 'مرة واحدة في اليوم التالي، إن لم يراجع القارئ الحديث في موعده.',
     channel: kChannelReviews,
     title: 'مراجعة تنتظرك',
-    body: 'ما زالت مراجعة «{hadith}» تنتظرك. دقيقة واحدة تكفي.',
+    body: 'ما زالت مراجعة «{الحديث}» تنتظرك. دقيقة واحدة تكفي.',
     placeholders: [_hadith],
   ),
   NotificationKind(
@@ -267,10 +298,10 @@ const kNotificationKinds = <NotificationKind>[
     when: 'بدل التنبيهين السابقين، يوم يحين موعد مراجعة أكثر من حديث.',
     channel: kChannelReviews,
     title: 'مراجعات اليوم',
-    body: 'حان موعد مراجعة {count}، {first} «{hadith}».',
+    body: 'حان موعد مراجعة {العدد}، {أولها} «{الحديث}».',
     placeholders: [
-      TextPlaceholder('count', 'عدد الأحاديث', 'حديثين'),
-      TextPlaceholder('first', 'أولهما / أولها', 'أولهما'),
+      TextPlaceholder(Placeholders.count, 'عدد الأحاديث', 'حديثين'),
+      TextPlaceholder(Placeholders.first, 'أولهما أو أولها', 'أولهما'),
       _hadith,
     ],
   ),
@@ -290,8 +321,8 @@ const kNotificationKinds = <NotificationKind>[
     when: 'مثل قبول رسالة، حين تُقبل أكثر من رسالة للقارئ معاً.',
     channel: kChannelSubmissions,
     title: 'قُبلت رسائلك، جزاك الله خيراً',
-    body: 'عدد الرسائل المقبولة: {count}',
-    placeholders: [TextPlaceholder('count', 'عدد الرسائل', '٣')],
+    body: 'عدد الرسائل المقبولة: {العدد}',
+    placeholders: [TextPlaceholder(Placeholders.count, 'عدد الرسائل', '٣')],
   ),
   NotificationKind(
     key: NotificationKeys.reach,

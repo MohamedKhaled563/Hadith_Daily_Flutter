@@ -290,7 +290,7 @@ void submissionApprovalSuite() {
       final texts = NotificationTexts.fromJson({
         'texts': {
           NotificationKeys.approvalOne: {'title': 'شكراً لك'},
-          NotificationKeys.approvalMany: {'body': 'قبلنا {count} من رسائلك'},
+          NotificationKeys.approvalMany: {'body': 'قبلنا {العدد} من رسائلك'},
         },
       });
       final one = approvalNotificationText([_message('a')], texts)!;

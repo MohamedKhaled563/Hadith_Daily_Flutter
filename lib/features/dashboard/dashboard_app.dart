@@ -8,7 +8,7 @@ import 'bulk_change_requests_page.dart';
 import 'content_reports_page.dart';
 import 'daily_message_schedule_page.dart';
 import 'feedback_messages_page.dart';
-import 'notification_messages_page.dart';
+import 'notification_texts_page.dart';
 import 'pending_queue_page.dart';
 import 'users_page.dart';
 import 'weekly_board_page.dart';
@@ -371,11 +371,16 @@ class _DashboardHomeState extends State<_DashboardHome> {
         BulkAddPage(isAdmin: widget.isAdmin),
       ),
       (
+        // Every notification a reader can get, by tag: the reminder pool and
+        // its calendar under «الصباح والمساء», and the words of the rest.
         const Tab(
-          text: 'رسائل التنبيه',
+          text: 'التنبيهات',
           icon: Icon(Icons.notifications_active_outlined),
         ),
-        NotificationMessagesPage(isAdmin: widget.isAdmin),
+        NotificationsTab(
+          isAdmin: widget.isAdmin,
+          editorEmail: email.isEmpty ? null : email,
+        ),
       ),
       (
         const Tab(text: 'تواصل معنا', icon: Icon(Icons.mail_outline_rounded)),

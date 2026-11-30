@@ -88,7 +88,7 @@ void notificationTextsSuite() {
     final grace = kNotificationCatalog[NotificationKeys.readingGrace]!;
 
     test('accepts known placeholders, in any order or none', () {
-      expect(templateProblem(today, '{minutes} مع «{hadith}»'), isNull);
+      expect(templateProblem(today, '{المدة} مع «{الحديث}»'), isNull);
       expect(templateProblem(today, 'حديث قصير ينتظرك'), isNull);
     });
 
@@ -96,8 +96,8 @@ void notificationTextsSuite() {
       expect(templateProblem(today, '   '), 'النص فارغ');
       expect(templateProblem(today, 'ا' * 301), contains('طويل'));
       expect(templateProblem(today, '«{title}»'), contains('{title}'));
-      expect(templateProblem(today, '«{الحديث}»'), contains('{الحديث}'));
-      expect(templateProblem(grace, 'فاتك {hadith}'), contains('لا يقبل'));
+      expect(templateProblem(today, '«{hadith}»'), contains('{hadith}'));
+      expect(templateProblem(grace, 'فاتك {الحديث}'), contains('لا يقبل'));
     });
   });
 
@@ -105,7 +105,10 @@ void notificationTextsSuite() {
     NotificationTexts texts(Map<String, Object> entries, {int version = 1}) =>
         NotificationTexts.fromJson({'version': version, 'texts': entries});
 
-    const values = {'hadith': 'الدين النصيحة', 'minutes': 'دقيقة واحدة'};
+    const values = {
+      Placeholders.hadith: 'الدين النصيحة',
+      Placeholders.readingTime: 'دقيقة واحدة',
+    };
 
     test('defaults say what the app said before', () {
       final rendered = NotificationTexts.defaults
@@ -118,7 +121,7 @@ void notificationTextsSuite() {
       final rendered = texts({
         NotificationKeys.readingToday: {
           'title': 'معك دقيقة؟',
-          'body': '{minutes} مع «{hadith}»',
+          'body': '{المدة} مع «{الحديث}»',
         },
       }).render(NotificationKeys.readingToday, values)!;
       expect(rendered.title, 'معك دقيقة؟');

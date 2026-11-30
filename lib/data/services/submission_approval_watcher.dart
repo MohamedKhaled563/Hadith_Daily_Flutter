@@ -296,7 +296,7 @@ List<ApprovedSubmission> newlyReached(
     );
   }
   final words = texts.render(NotificationKeys.approvalMany, {
-    'count': toArabicDigits(approved.length),
+    Placeholders.count: toArabicDigits(approved.length),
   });
   if (words == null) return null;
   return (title: words.title, body: words.body);

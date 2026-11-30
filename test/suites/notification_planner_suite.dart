@@ -241,7 +241,7 @@ void notificationPlannerSuite() {
         texts({
           NotificationKeys.readingToday: {
             'title': 'صباح الحديث',
-            'body': '{minutes} مع «{hadith}».',
+            'body': '{المدة} مع «{الحديث}».',
           },
         }),
         ordinary,
@@ -303,7 +303,7 @@ void notificationPlannerSuite() {
         final reminder = planWith(
           texts({
             NotificationKeys.harvestFirstWeek: {
-              'body': 'حضرت {days} هذا الأسبوع.',
+              'body': 'حضرت {أيام القراءة} هذا الأسبوع.',
             },
           }),
           week,
@@ -353,7 +353,7 @@ void notificationPlannerSuite() {
     test("several due are in the admin's words", () {
       final reminder = review({
         NotificationKeys.reviewsDue: {
-          'body': '{count} للمراجعة، {first} «{hadith}»'
+          'body': '{العدد} للمراجعة، {أولها} «{الحديث}»'
         },
       }, due)!;
       expect(reminder.body, 'حديثين للمراجعة، أولهما «الحديث 9»');

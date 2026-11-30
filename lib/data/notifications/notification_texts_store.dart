@@ -33,19 +33,21 @@ class FirestoreNotificationTextsSource implements NotificationTextsSource {
   Future<Map<String, dynamic>?> load() async {
     final doc = await ref(_db).get().timeout(const Duration(seconds: 12));
     final data = doc.data();
-    return data == null ? null : _plainMap(data);
+    return data == null ? null : plain(data);
   }
 
   /// [value] with every Timestamp made milliseconds, so it can be cached as
   /// JSON and read by the pure NotificationTexts.
   static Object? _plain(Object? value) => switch (value) {
         Timestamp() => value.millisecondsSinceEpoch,
-        Map() => _plainMap(value),
+        Map() => plain(value),
         List() => [for (final item in value) _plain(item)],
         _ => value,
       };
 
-  static Map<String, dynamic> _plainMap(Map<Object?, Object?> map) => {
+  /// A doc's data with every Timestamp made milliseconds, as
+  /// NotificationTexts reads it.
+  static Map<String, dynamic> plain(Map<Object?, Object?> map) => {
         for (final entry in map.entries) '${entry.key}': _plain(entry.value),
       };
 }

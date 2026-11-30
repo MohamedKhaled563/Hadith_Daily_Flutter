@@ -110,8 +110,8 @@ class JourneyCopy {
     NotificationTexts texts = NotificationTexts.defaults,
   ]) =>
       _notification(texts, NotificationKeys.readingToday, {
-        'hadith': title,
-        'minutes': arabicMinuteCount(minutes),
+        Placeholders.hadith: title,
+        Placeholders.readingTime: arabicMinuteCount(minutes),
       });
 
   /// The evening reminder of a reader with a streak to keep.
@@ -120,7 +120,7 @@ class JourneyCopy {
     NotificationTexts texts = NotificationTexts.defaults,
   ]) =>
       _notification(texts, NotificationKeys.readingEveningStreak, {
-        'streak': arabicDayCount(days, consecutive: true),
+        Placeholders.streak: arabicDayCount(days, consecutive: true),
       });
 
   /// The morning after a missed day that a grace day covered.
@@ -135,7 +135,7 @@ class JourneyCopy {
     NotificationTexts texts = NotificationTexts.defaults,
   ]) =>
       _notification(texts, NotificationKeys.readingPlaceKept, {
-        'hadith': title,
+        Placeholders.hadith: title,
       });
 
   /// Which Friday reminder a week gets: against the last one, or on its own
@@ -152,10 +152,10 @@ class JourneyCopy {
     NotificationTexts texts = NotificationTexts.defaults,
   }) =>
       _notification(texts, harvestKey(lastWeekMinutes), {
-        'days': arabicDayCount(days),
-        'minutes': arabicMinuteCount(minutes),
+        Placeholders.weekDays: arabicDayCount(days),
+        Placeholders.weekMinutes: arabicMinuteCount(minutes),
         if (lastWeekMinutes > 0)
-          'lastWeekMinutes': arabicMinuteCount(lastWeekMinutes),
+          Placeholders.lastWeekMinutes: arabicMinuteCount(lastWeekMinutes),
       });
 
   static const harvestInvitation = 'حصاد أسبوعي مع الحديث';
@@ -249,7 +249,7 @@ class JourneyCopy {
               body: 'حان موعد مراجعة حديث حفظته. دقيقة واحدة تكفي.',
             )
           : _notification(texts, NotificationKeys.reviewDue, {
-              'hadith': title,
+              Placeholders.hadith: title,
             });
 
   /// The one follow-up, the day after a review that was not done. Says
@@ -264,7 +264,7 @@ class JourneyCopy {
               body: 'ما زالت مراجعة حديث حفظته تنتظرك. دقيقة واحدة تكفي.',
             )
           : _notification(texts, NotificationKeys.reviewLate, {
-              'hadith': title,
+              Placeholders.hadith: title,
             });
 
   /// Several reviews on one day, in a single reminder. [title] is the one a
@@ -281,9 +281,9 @@ class JourneyCopy {
       );
     }
     return _notification(texts, NotificationKeys.reviewsDue, {
-      'count': arabicHadithCount(count),
-      'first': count == 2 ? 'أولهما' : 'أولها',
-      'hadith': title,
+      Placeholders.count: arabicHadithCount(count),
+      Placeholders.first: count == 2 ? 'أولهما' : 'أولها',
+      Placeholders.hadith: title,
     });
   }
 
