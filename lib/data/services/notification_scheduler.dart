@@ -9,6 +9,8 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/insight.dart';
+import '../notifications/notification_catalog.dart';
+import '../notifications/notification_texts_store.dart';
 import 'notification_data_source.dart';
 import 'notification_planner.dart';
 import 'notification_pool_version.dart';
@@ -90,9 +92,11 @@ class NotificationScheduler {
   NotificationScheduler._internal({
     FlutterLocalNotificationsPlugin? plugin,
     NotificationDataSource? dataSource,
+    NotificationTextsStore? texts,
     DateTime Function()? clock,
   })  : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
         _dataSource = dataSource ?? FirestoreNotificationDataSource(),
+        _texts = texts ?? NotificationTextsStore.instance,
         _clock = clock ?? DateTime.now;
 
   static final NotificationScheduler instance =
@@ -108,15 +112,19 @@ class NotificationScheduler {
   /// at the moment the suite runs — "23:59 is still ahead unless it happens
   /// to execute at 23:59" — which is a test that quietly changes meaning
   /// overnight rather than one that fails honestly.
+  ///
+  /// [texts] defaults to the catalog's words, read from nowhere.
   @visibleForTesting
   factory NotificationScheduler.test({
     required FlutterLocalNotificationsPlugin plugin,
     required NotificationDataSource dataSource,
+    NotificationTextsStore? texts,
     DateTime Function()? clock,
   }) =>
       NotificationScheduler._internal(
         plugin: plugin,
         dataSource: dataSource,
+        texts: texts ?? NotificationTextsStore(source: _NoTexts()),
         clock: clock,
       );
 
@@ -162,27 +170,18 @@ class NotificationScheduler {
   /// feel fully on-device (see the class doc), so scheduling something
   /// generic beats reporting "check your internet" for a feature the reader
   /// never associated with the network in the first place.
-  static const _bundledFallbackPool = <PoolMessage>[
-    PoolMessage(
-      id: 'bundled-1',
-      text: 'خذ لحظة اليوم لتتذكر نعم الله عليك، فالشكر يزيد القلب طمأنينة.',
-      order: 0,
-    ),
-    PoolMessage(
-      id: 'bundled-2',
-      text:
-          'ابتسامة، كلمة طيبة، أو دعوة صادقة — كلها صدقات في متناول يدك اليوم.',
-      order: 1,
-    ),
-    PoolMessage(
-      id: 'bundled-3',
-      text: 'إن مع العسر يسراً — قف قليلاً وتنفّس، فالفرج قريب بإذن الله.',
-      order: 2,
-    ),
+  static final _bundledFallbackPool = <PoolMessage>[
+    for (var i = 0; i < kBundledReminderTexts.length; i++)
+      PoolMessage(
+          id: 'bundled-${i + 1}', text: kBundledReminderTexts[i], order: i),
   ];
 
   final FlutterLocalNotificationsPlugin _plugin;
   final NotificationDataSource _dataSource;
+
+  /// What the dashboard says the reminders say. Loaded on every [reschedule],
+  /// which is also what the [planner] reads them from.
+  final NotificationTextsStore _texts;
   final DateTime Function() _clock;
   Future<void>? _initFuture;
 
@@ -537,6 +536,7 @@ class NotificationScheduler {
 
       final pool = await _loadPool();
       final schedule = await _loadSchedule();
+      final texts = await _texts.load();
       final seed = await _deviceSeed();
       // A newer reschedule() overtook this one while it was waiting on the
       // permission prompt / Firestore / prefs above. Its settings are the
@@ -594,20 +594,22 @@ class NotificationScheduler {
         // would throw — and an exception here would abort the run *and* the
         // cancellation pass with it, which is the shape of the bug this
         // whole loop was moved out from behind. Cancel-only instead.
-        final picks = pool.isEmpty
-            ? null
-            : pickDayMessages(
-                pool,
-                day,
-                seed,
-                schedule[notificationDateKey(day)],
-              );
+        final pins = schedule[notificationDateKey(day)];
+        final picks =
+            pool.isEmpty ? null : pickDayMessages(pool, day, seed, pins);
         final morning = picks?.morning;
         final evening = picks?.evening;
-        final plannedMorning = planner?.call(
-            resolveScheduledTime(day, morningTime), ReminderSlot.morning);
-        final plannedEvening = planner?.call(
-            resolveScheduledTime(day, eveningTime), ReminderSlot.evening);
+        // A message the dashboard pinned to this slot goes to every reader,
+        // so the planner's personal line steps aside for it that day.
+        final pinned = pinnedSlots(pool, pins);
+        final plannedMorning = pinned.contains('morning')
+            ? null
+            : planner?.call(
+                resolveScheduledTime(day, morningTime), ReminderSlot.morning);
+        final plannedEvening = pinned.contains('evening')
+            ? null
+            : planner?.call(
+                resolveScheduledTime(day, eveningTime), ReminderSlot.evening);
 
         final morningScheduled = await _syncOne(
           id: offset * 2,
@@ -615,7 +617,8 @@ class NotificationScheduler {
           time: morningTime,
           enabled:
               morningEnabled && (plannedMorning != null || morning != null),
-          title: plannedMorning?.title ?? 'رسالة الصباح',
+          title: plannedMorning?.title ??
+              texts.title(NotificationKeys.slotMorning),
           body: plannedMorning?.body ?? displayMessageText(morning?.text ?? ''),
           payload: plannedMorning?.payload ?? morning?.id ?? '',
           details: plannedMorning != null ? progressDetails : _dailyDetails,
@@ -631,7 +634,8 @@ class NotificationScheduler {
           time: eveningTime,
           enabled:
               eveningEnabled && (plannedEvening != null || evening != null),
-          title: plannedEvening?.title ?? 'تأمل المساء',
+          title: plannedEvening?.title ??
+              texts.title(NotificationKeys.slotEvening),
           body: plannedEvening?.body ?? displayMessageText(evening?.text ?? ''),
           payload: plannedEvening?.payload ?? evening?.id ?? '',
           details: plannedEvening != null ? progressDetails : _dailyDetails,
@@ -1103,6 +1107,18 @@ PoolMessage pickMessageForDay(
   return (morning: morning, evening: evening);
 }
 
+/// The slots of a day whose pin holds: pinned in `pins` to a message still
+/// in [pool]. Those go to every reader as pinned, rather than giving way to
+/// the planner's personal lines.
+Set<String> pinnedSlots(List<PoolMessage> pool, Map<String, String>? pins) {
+  if (pins == null || pins.isEmpty) return const {};
+  final live = {for (final m in pool) m.id};
+  return {
+    for (final entry in pins.entries)
+      if (live.contains(entry.value)) entry.key,
+  };
+}
+
 /// [day]'s calendar date as a day number, read from its *calendar fields*
 /// rather than its instant.
 ///
@@ -1116,3 +1132,9 @@ PoolMessage pickMessageForDay(
 int calendarDayNumber(DateTime day) =>
     DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
     Duration.millisecondsPerDay;
+
+/// The test seam's texts: nothing stored, so the catalog's own words.
+class _NoTexts implements NotificationTextsSource {
+  @override
+  Future<Map<String, dynamic>?> load() async => null;
+}

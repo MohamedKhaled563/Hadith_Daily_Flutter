@@ -9,6 +9,8 @@
 library;
 
 import '../../core/utils/arabic_numerals.dart';
+import '../notifications/notification_catalog.dart';
+import '../notifications/notification_texts.dart';
 import 'journey_points.dart';
 
 class JourneyMessage {
@@ -87,53 +89,74 @@ class JourneyCopy {
           ),
       };
 
-  /// The morning reminder of a reader who has not read today.
-  static JourneyMessage todaysHadith(String title, int minutes) =>
+  /// The words of notification [key] with [values] filled in. Their
+  /// defaults live in notification_catalog.dart, and an admin may change
+  /// them from the dashboard: pass the reader's [texts] to say what the
+  /// dashboard says. Whether one goes out at all is the planner's to ask.
+  static JourneyMessage _notification(
+    NotificationTexts texts,
+    String key, [
+    Map<String, String> values = const {},
+  ]) =>
       JourneyMessage(
-        title: 'حديث اليوم',
-        body: '«$title»، ${arabicMinuteCount(minutes)} تقريباً.',
+        title: texts.title(key, values),
+        body: texts.body(key, values) ?? '',
       );
+
+  /// The morning reminder of a reader who has not read today.
+  static JourneyMessage todaysHadith(
+    String title,
+    int minutes, [
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) =>
+      _notification(texts, NotificationKeys.readingToday, {
+        Placeholders.hadith: title,
+        Placeholders.readingTime: arabicMinuteCount(minutes),
+      });
 
   /// The evening reminder of a reader with a streak to keep.
-  static JourneyMessage eveningStreak(int days) => JourneyMessage(
-        title: 'لم نقرأ اليوم بعد',
-        body: '${arabicDayCount(days, consecutive: true)}. '
-            'حديث قصير قبل النوم؟',
-      );
+  static JourneyMessage eveningStreak(
+    int days, [
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) =>
+      _notification(texts, NotificationKeys.readingEveningStreak, {
+        Placeholders.streak: arabicDayCount(days, consecutive: true),
+      });
 
   /// The morning after a missed day that a grace day covered.
-  static const graceUsed = JourneyMessage(
-    title: 'لا بأس',
-    body: 'فاتك أمس، واستمراريتك كما هي. نكمل اليوم؟',
-  );
+  static JourneyMessage graceUsed([
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) =>
+      _notification(texts, NotificationKeys.readingGrace);
 
   /// A reader who has been away, with no mention of what they missed.
-  static JourneyMessage placeKept(String title) => JourneyMessage(
-        title: 'مكانك محفوظ',
-        body: 'توقفنا عند «$title». نكمل حين يناسبك.',
-      );
+  static JourneyMessage placeKept(
+    String title, [
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) =>
+      _notification(texts, NotificationKeys.readingPlaceKept, {
+        Placeholders.hadith: title,
+      });
+
+  /// Which Friday reminder a week gets: against the last one, or on its own
+  /// when there is no last week to compare with.
+  static String harvestKey(int lastWeekMinutes) => lastWeekMinutes > 0
+      ? NotificationKeys.harvest
+      : NotificationKeys.harvestFirstWeek;
 
   /// The Friday morning reminder: the week so far, against the last.
   static JourneyMessage harvest({
     required int days,
     required int minutes,
     required int lastWeekMinutes,
-  }) {
-    final week = '${arabicDayCount(days)} و${arabicMinuteCount(minutes)} '
-        'مع الحديث.';
-    return JourneyMessage(
-      title: 'حصاد الأسبوع',
-      body: lastWeekMinutes > 0
-          ? '$week الأسبوع الماضي كانت ${arabicMinuteCount(lastWeekMinutes)}.'
-          : week,
-    );
-  }
-
-  /// A writer's message has reached its hundredth reader.
-  static const reach = JourneyMessage(
-    title: 'وصلت رسالتك إلى ١٠٠ قارئ',
-    body: 'كلمة كتبتها في دقيقة، وما زالت تصل.',
-  );
+    NotificationTexts texts = NotificationTexts.defaults,
+  }) =>
+      _notification(texts, harvestKey(lastWeekMinutes), {
+        Placeholders.weekDays: arabicDayCount(days),
+        Placeholders.weekMinutes: arabicMinuteCount(minutes),
+        if (lastWeekMinutes > 0)
+          Placeholders.lastWeekMinutes: arabicMinuteCount(lastWeekMinutes),
+      });
 
   static const harvestInvitation = 'حصاد أسبوعي مع الحديث';
 
@@ -216,32 +239,52 @@ class JourneyCopy {
 
   /// The review reminder on the day a review is due. [title] is null when
   /// the hadith cannot be named, which still leaves something worth saying.
-  static JourneyMessage reviewDue(String? title) => JourneyMessage(
-        title: 'مراجعة قصيرة',
-        body: title == null
-            ? 'حان موعد مراجعة حديث حفظته. دقيقة واحدة تكفي.'
-            : 'هل ما زلت تذكر «$title»؟ دقيقة واحدة تكفي.',
-      );
+  static JourneyMessage reviewDue(
+    String? title, [
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) =>
+      title == null
+          ? JourneyMessage(
+              title: texts.title(NotificationKeys.reviewDue),
+              body: 'حان موعد مراجعة حديث حفظته. دقيقة واحدة تكفي.',
+            )
+          : _notification(texts, NotificationKeys.reviewDue, {
+              Placeholders.hadith: title,
+            });
 
   /// The one follow-up, the day after a review that was not done. Says
   /// nothing of when it fell due, which may be longer ago than yesterday.
-  static JourneyMessage reviewLate(String? title) => JourneyMessage(
-        title: 'مراجعة تنتظرك',
-        body: title == null
-            ? 'ما زالت مراجعة حديث حفظته تنتظرك. دقيقة واحدة تكفي.'
-            : 'ما زالت مراجعة «$title» تنتظرك. دقيقة واحدة تكفي.',
-      );
+  static JourneyMessage reviewLate(
+    String? title, [
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) =>
+      title == null
+          ? JourneyMessage(
+              title: texts.title(NotificationKeys.reviewLate),
+              body: 'ما زالت مراجعة حديث حفظته تنتظرك. دقيقة واحدة تكفي.',
+            )
+          : _notification(texts, NotificationKeys.reviewLate, {
+              Placeholders.hadith: title,
+            });
 
   /// Several reviews on one day, in a single reminder. [title] is the one a
   /// tap opens.
-  static JourneyMessage reviewsDue(String? title, int count) {
-    final first = count == 2 ? 'أولهما' : 'أولها';
-    return JourneyMessage(
-      title: 'مراجعات اليوم',
-      body: title == null
-          ? 'حان موعد مراجعة ${arabicHadithCount(count)} مما حفظته.'
-          : 'حان موعد مراجعة ${arabicHadithCount(count)}، $first «$title».',
-    );
+  static JourneyMessage reviewsDue(
+    String? title,
+    int count, [
+    NotificationTexts texts = NotificationTexts.defaults,
+  ]) {
+    if (title == null) {
+      return JourneyMessage(
+        title: texts.title(NotificationKeys.reviewsDue),
+        body: 'حان موعد مراجعة ${arabicHadithCount(count)} مما حفظته.',
+      );
+    }
+    return _notification(texts, NotificationKeys.reviewsDue, {
+      Placeholders.count: arabicHadithCount(count),
+      Placeholders.first: count == 2 ? 'أولهما' : 'أولها',
+      Placeholders.hadith: title,
+    });
   }
 
   /// The weekly board. Joining is optional and off until the reader turns it

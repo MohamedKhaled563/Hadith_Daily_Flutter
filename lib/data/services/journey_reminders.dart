@@ -2,6 +2,7 @@ import '../../core/theme/app_state_controller.dart';
 import '../journey/journey_engine.dart';
 import '../journey/journey_repository.dart';
 import '../journey/reading_tracker.dart';
+import '../notifications/notification_texts_store.dart';
 import '../repositories/hadith_repository.dart';
 import 'notification_planner.dart';
 import 'notification_scheduler.dart';
@@ -22,6 +23,9 @@ class JourneyReminders {
         return hadith == null ? 1 : ReadingRule.minutesFor(hadith);
       },
       today: journey.today,
+      // As NotificationScheduler.reschedule loaded them, just before it
+      // asks the planner.
+      texts: NotificationTextsStore.instance.current,
     );
   }
 

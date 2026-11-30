@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadith_app/data/journey/journey_copy.dart';
 import 'package:hadith_app/data/journey/journey_engine.dart';
+import 'package:hadith_app/data/notifications/notification_catalog.dart';
 
 /// The project's own static checks: rules no general linter knows, read
 /// straight from the source. Run with the analyzer and the formatter by
@@ -46,6 +47,8 @@ void main() {
       'lib/data/journey/weekly_board.dart',
       'lib/data/journey/reading_tracker.dart',
       'lib/data/services/notification_planner.dart',
+      'lib/data/notifications/notification_catalog.dart',
+      'lib/data/notifications/notification_texts.dart',
     ];
 
     test('the journey rules import no Flutter and no Firebase', () {
@@ -115,6 +118,9 @@ void main() {
 
     final readerFacing = [
       File('lib/data/journey/journey_copy.dart'),
+      // The defaults of every notification. What an admin types in the
+      // dashboard is theirs, and is not held to these rules.
+      File('lib/data/notifications/notification_catalog.dart'),
       ...dartFiles('lib/features/journey'),
       ...dartFiles('lib/features/memorize'),
       File('lib/features/hadith/hadith_detail_screen.dart'),
@@ -404,6 +410,32 @@ void main() {
           importedFrom('integration_test'),
           isTrue,
           reason: '$name has no device entry',
+        );
+      }
+    });
+
+    test('firestore.rules accepts exactly the notification texts an admin '
+        'can change', () {
+      // The dashboard saves a text under its catalog key, and the rules
+      // refuse any key they do not list: a key added to one and not the
+      // other would be a text the dashboard shows but can never save.
+      final rules = read('firestore.rules');
+      final validator = rules.substring(
+        rules.indexOf('function validNotificationTexts()'),
+      );
+      final listed = RegExp(r't\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)')
+          .firstMatch(validator)!
+          .group(1)!;
+      final keys = RegExp("'([^']+)'")
+          .allMatches(listed)
+          .map((m) => m.group(1)!)
+          .toList();
+      expect(keys, kEditableNotificationKeys);
+      for (final key in keys) {
+        expect(
+          validator,
+          contains("validNotificationText(t.get('$key', {}))"),
+          reason: '$key is listed but never checked',
         );
       }
     });
