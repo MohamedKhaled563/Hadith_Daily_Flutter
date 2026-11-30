@@ -584,34 +584,149 @@ class _CardActionIcon extends StatelessWidget {
   }
 }
 
-/// The message, at the largest size that still fits the space it is given.
+/// How a message is set inside the card: its size and weight, the width its
+/// lines are evened out to, and whether it is long enough to scroll.
 ///
 /// The messages are reader-submitted and admin-curated, so their length is
-/// not controlled: some are a line, some are a short paragraph. At one fixed
-/// size the long ones either overflow or force the screen to scroll. Rather
-/// than scroll, this steps the size down until the text fits, which keeps
-/// every message on one screen and keeps short ones at their full size.
+/// not controlled: some are a line, some are a short paragraph. The card
+/// fills a set height so the controls under it never move, and the message
+/// is fitted to that space rather than the space to the message.
 ///
-/// The floor matters as much as the ceiling — below it, fitting more words
-/// on screen stops being worth what it costs to read them, so a message that
-/// long is allowed to scroll inside the card instead.
+/// It used to be fitted as tightly as it would go: started at 30 and shrunk
+/// in half-point steps until it filled the room. Every message came out at a
+/// size of its own, most of them at the top of the range, and a medium one
+/// grew until it pressed against the dividers. It looked like a poster, and
+/// a different poster on every message. Now it steps down a short ladder of
+/// sizes, stops while there is still air around it, and evens its lines out
+/// so a word is not left alone on the last one.
+@immutable
+class MessageFit {
+  const MessageFit({
+    required this.fontSize,
+    required this.fontWeight,
+    required this.width,
+    required this.scrolls,
+  });
+
+  final double fontSize;
+  final FontWeight? fontWeight;
+
+  /// Narrower than the room available when that evens the lines out.
+  final double width;
+
+  /// Still too tall at the smallest size: a genuinely long message, which
+  /// scrolls inside the card rather than shrinking past readability.
+  final bool scrolls;
+
+  /// The sizes a message may be set at, largest first. A message takes the
+  /// first one that fits, so every message lands on one of these and the
+  /// card reads the same from one message to the next.
+  ///
+  /// The top sits between a section title (22) and a screen title (28): the
+  /// message is the most important line on the card, but it is not a
+  /// headline.
+  static const sizes = [24.0, 21.0, 18.0, 16.0];
+
+  /// How much of the room a message may fill before it steps down a size,
+  /// so there is always air between it and the dividers.
+  static const fillShare = 0.8;
+
+  /// The most a message is ever drawn at once the reading-size setting is
+  /// applied. The setting still makes the text larger; it just cannot turn a
+  /// short message into a poster.
+  static const maxRenderedSize = 30.0;
+
+  /// From this drawn size up, extra-bold stops reading as emphasis and
+  /// starts reading as shouting, so the weight comes down a step.
+  static const lighterFrom = 21.0;
+
+  static MessageFit choose({
+    required String text,
+    required TextStyle style,
+    required double maxWidth,
+    required double maxHeight,
+    required TextDirection direction,
+    required TextScaler scaler,
+  }) {
+    final painter = TextPainter(
+      textDirection: direction,
+      textAlign: TextAlign.center,
+      textScaler: scaler,
+    );
+
+    FontWeight? weightAt(double size) =>
+        scaler.scale(size) >= lighterFrom ? FontWeight.w700 : style.fontWeight;
+
+    double capped(double size) {
+      final drawn = scaler.scale(size);
+      return drawn > maxRenderedSize ? size * maxRenderedSize / drawn : size;
+    }
+
+    void layoutAt(double size, double width) {
+      painter
+        ..text = TextSpan(
+          text: text,
+          style: style.copyWith(fontSize: size, fontWeight: weightAt(size)),
+        )
+        ..layout(maxWidth: width);
+    }
+
+    try {
+      double? chosen;
+      for (final step in sizes) {
+        final size = capped(step);
+        layoutAt(size, maxWidth);
+        if (painter.height <= maxHeight * fillShare) {
+          chosen = size;
+          break;
+        }
+      }
+      // Nothing left room to spare: take the smallest size, which may still
+      // fit the whole room without scrolling.
+      if (chosen == null) {
+        chosen = capped(sizes.last);
+        layoutAt(chosen, maxWidth);
+      }
+
+      final scrolls = painter.height > maxHeight;
+      var width = maxWidth;
+
+      // Even the lines out: the narrowest width that keeps the same number
+      // of lines. Same lines, same height, so the fit above still holds.
+      final lines = painter.computeLineMetrics().length;
+      if (!scrolls && lines > 1) {
+        var low = maxWidth / 2;
+        var high = maxWidth;
+        while (high - low > 1) {
+          final mid = (low + high) / 2;
+          painter.layout(maxWidth: mid);
+          if (painter.computeLineMetrics().length <= lines) {
+            high = mid;
+          } else {
+            low = mid;
+          }
+        }
+        width = high.ceilToDouble().clamp(0.0, maxWidth);
+      }
+
+      return MessageFit(
+        fontSize: chosen,
+        fontWeight: weightAt(chosen),
+        width: width,
+        scrolls: scrolls,
+      );
+    } finally {
+      painter.dispose();
+    }
+  }
+}
+
+/// The message, set by [MessageFit] in the space the card gives it.
 class _FittedMessage extends StatelessWidget {
   const _FittedMessage({required this.text, required this.style});
 
   final String text;
   final TextStyle style;
-
-  /// The size a message is set at when it has room to spare.
-  ///
-  /// Well above the 20 the card used to be fixed at, and that is the point:
-  /// with the card filling a set height, a one-line message set at 20 sat
-  /// marooned in a large empty parchment. Sized to the space it has, a short
-  /// message reads as a deliberate statement instead of an accident.
-  static const maxFontSize = 30.0;
-
-  /// Below this the text stops being comfortable to read, so a message that
-  /// still does not fit scrolls inside the card instead of shrinking on.
-  static const minFontSize = 14.0;
 
   @override
   Widget build(BuildContext context) {
@@ -622,39 +737,28 @@ class _FittedMessage extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        var fontSize = maxFontSize;
-
-        double heightAt(double size) {
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style.copyWith(fontSize: size)),
-            textDirection: direction,
-            textAlign: TextAlign.center,
-            textScaler: scaler,
-          )..layout(maxWidth: constraints.maxWidth);
-          return painter.height;
-        }
-
-        if (constraints.maxHeight.isFinite) {
-          while (fontSize > minFontSize &&
-              heightAt(fontSize) > constraints.maxHeight) {
-            fontSize -= 0.5;
-          }
-        }
-
-        final fitted = Text(
-          text,
-          textAlign: TextAlign.center,
-          style: style.copyWith(fontSize: fontSize),
+        final fit = MessageFit.choose(
+          text: text,
+          style: style,
+          maxWidth: constraints.maxWidth,
+          maxHeight: constraints.maxHeight,
+          direction: direction,
+          scaler: scaler,
         );
 
-        // Still too tall at the floor: a genuinely long message. Let it
-        // scroll within the card rather than shrink past readability or
-        // overflow the layout.
-        if (constraints.maxHeight.isFinite &&
-            heightAt(fontSize) > constraints.maxHeight) {
-          return SingleChildScrollView(child: fitted);
-        }
-        return fitted;
+        final fitted = SizedBox(
+          width: fit.width,
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: style.copyWith(
+              fontSize: fit.fontSize,
+              fontWeight: fit.fontWeight,
+            ),
+          ),
+        );
+
+        return fit.scrolls ? SingleChildScrollView(child: fitted) : fitted;
       },
     );
   }
