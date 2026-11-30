@@ -224,6 +224,42 @@ covering the UI.
 
 ---
 
+## Foreground service permissions
+
+Since the hadith recordings (PR #32), the manifest declares
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK` for audio_service's `AudioService`. Play
+shows this form under App content once a bundle with that permission is
+uploaded, and holds the release until it is answered.
+
+| Question | Answer |
+| --- | --- |
+| Foreground service type | **Media playback** only. Tick nothing else; the app has no other foreground service. |
+| Task | Playing the recorded recitation of the hadith the reader has open. |
+| Started by the user? | **Yes**: only by the play button under «نص الحديث الشريف». Nothing plays on its own. |
+| Visible to the user? | **Yes**: a media notification with play/pause, on the lock screen too, for as long as it plays. |
+| Can it be deferred or interrupted? | **No**: the recitation would cut off when the screen turns off. |
+
+Description to paste:
+
+```
+The app plays a recorded recitation of the hadith the user is reading. Playback starts only when the user taps the play button, and continues when the screen turns off or the user switches apps, with play/pause controls on the lock screen and in the notification. It stops when the user pauses it, when the recording ends, or when the user leaves the hadith.
+```
+
+Impact if the system deferred or stopped it:
+
+```
+The recitation would stop as soon as the screen turns off, so the user could not keep listening with the phone locked, for example while memorizing the hadith away from the screen.
+```
+
+**Video.** Play asks for a link to a short screen recording of the feature.
+It must show playback going on with the screen locked, which is the usual
+reason this form is rejected. The one made on 2026-11-30 (32 s, emulator)
+goes: play → screen off → lock screen controls, pause and resume → unlock,
+still playing. Upload it to YouTube as **Unlisted** (or Drive, shared with
+anyone who has the link) and paste that link.
+
+---
+
 ## App access
 
 The community section is behind a sign-in, so Play needs credentials:
