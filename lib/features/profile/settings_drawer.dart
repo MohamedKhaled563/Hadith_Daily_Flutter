@@ -289,24 +289,34 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
     );
   }
 
-  Future<void> _pickTime(bool isMorning) async {
+  Future<void> _pickTime(_Reminder reminder) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime:
-          isMorning ? _state.morningReminderTime : _state.eveningReminderTime,
+      initialTime: switch (reminder) {
+        _Reminder.morning => _state.morningReminderTime,
+        _Reminder.evening => _state.eveningReminderTime,
+        _Reminder.review => _state.reviewReminderTime,
+      },
     );
 
     if (picked == null || !mounted) return;
 
-    isMorning
-        ? _state.setMorningReminderTime(picked)
-        : _state.setEveningReminderTime(picked);
+    switch (reminder) {
+      case _Reminder.morning:
+        _state.setMorningReminderTime(picked);
+      case _Reminder.evening:
+        _state.setEveningReminderTime(picked);
+      case _Reminder.review:
+        _state.setReviewReminderTime(picked);
+    }
 
     setState(() {});
-    _toast(
-      'تم حفظ وقتك المفضل لـ ${isMorning ? "تذكير الصباح" : "تذكير المساء"} '
-      '(${_formatTime(picked)})',
-    );
+    final name = switch (reminder) {
+      _Reminder.morning => 'تذكير الصباح',
+      _Reminder.evening => 'تذكير المساء',
+      _Reminder.review => 'تذكير المراجعة',
+    };
+    _toast('تم حفظ وقتك المفضل لـ $name (${_formatTime(picked)})');
     unawaited(_syncNotifications());
   }
 
@@ -315,15 +325,14 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
   // resolves) applying its state update out of order. Without this, the
   // slower first call's continuation can land after the faster second
   // call's, clobbering the user's actual latest choice with a stale one.
-  int _morningToggleGen = 0;
-  int _eveningToggleGen = 0;
+  final Map<_Reminder, int> _toggleGen = {};
 
   /// Re-lays the on-device notification schedule from the current reminder
   /// settings — cheap to call after every toggle/time change since
   /// NotificationScheduler.reschedule() always starts by cancelling
   /// whatever it previously queued.
-  Future<void> _toggleReminder(bool isMorning, bool value) async {
-    final myGen = isMorning ? ++_morningToggleGen : ++_eveningToggleGen;
+  Future<void> _toggleReminder(_Reminder reminder, bool value) async {
+    final myGen = _toggleGen[reminder] = (_toggleGen[reminder] ?? 0) + 1;
 
     var granted = true;
     if (value) {
@@ -333,8 +342,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
     if (!mounted) return;
     // A newer toggle of this same slot has since started — let it own the
     // final state instead of this now-stale call clobbering it.
-    final currentGen = isMorning ? _morningToggleGen : _eveningToggleGen;
-    if (currentGen != myGen) return;
+    if (_toggleGen[reminder] != myGen) return;
 
     // Switching on without the OS permission used to still persist the
     // setting as enabled: the switch sat there looking on, nothing could
@@ -343,9 +351,14 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
     // back to off and the reader is pointed at the one place that can fix
     // it. Turning a reminder *off* never needs a permission.
     final effective = value && granted;
-    isMorning
-        ? _state.toggleMorningReminder(effective)
-        : _state.toggleEveningReminder(effective);
+    switch (reminder) {
+      case _Reminder.morning:
+        _state.toggleMorningReminder(effective);
+      case _Reminder.evening:
+        _state.toggleEveningReminder(effective);
+      case _Reminder.review:
+        _state.toggleReviewReminder(effective);
+    }
     setState(() {});
     unawaited(_syncNotifications());
 
@@ -406,13 +419,14 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
   }
 
   Future<void> _syncNotifications() async {
-    final enabled =
-        _state.morningReminderEnabled || _state.eveningReminderEnabled;
+    final enabled = _state.anyReminderEnabled;
     final result = await NotificationScheduler.instance.reschedule(
       morningEnabled: _state.morningReminderEnabled,
       morningTime: _state.morningReminderTime,
       eveningEnabled: _state.eveningReminderEnabled,
       eveningTime: _state.eveningReminderTime,
+      reviewEnabled: _state.reviewReminderEnabled,
+      reviewTime: _state.reviewReminderTime,
     );
     // A run that was overtaken by a newer one reports nothing of its own —
     // the newer one owns the outcome, including any error worth showing.
@@ -498,8 +512,9 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                             title: 'تذكير رسالة الصباح',
                             time: _formatTime(_state.morningReminderTime),
                             isEnabled: _state.morningReminderEnabled,
-                            onToggle: (value) => _toggleReminder(true, value),
-                            onTapTime: () => _pickTime(true),
+                            onToggle: (value) =>
+                                _toggleReminder(_Reminder.morning, value),
+                            onTapTime: () => _pickTime(_Reminder.morning),
                           ),
                           _Divider(),
                           _TimeTile(
@@ -507,9 +522,26 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                             title: 'تذكير تأمل المساء',
                             time: _formatTime(_state.eveningReminderTime),
                             isEnabled: _state.eveningReminderEnabled,
-                            onToggle: (value) => _toggleReminder(false, value),
-                            onTapTime: () => _pickTime(false),
+                            onToggle: (value) =>
+                                _toggleReminder(_Reminder.evening, value),
+                            onTapTime: () => _pickTime(_Reminder.evening),
                           ),
+                          // Reviews belong to an account (see
+                          // planReviewReminder), so a guest is not offered a
+                          // switch that could never fire.
+                          if (_state.isLoggedIn) ...[
+                            _Divider(),
+                            _TimeTile(
+                              icon: Icons.autorenew_rounded,
+                              title: 'تذكير مراجعة المحفوظ',
+                              subtitle: 'حين يحين موعد مراجعة فقط',
+                              time: _formatTime(_state.reviewReminderTime),
+                              isEnabled: _state.reviewReminderEnabled,
+                              onToggle: (value) =>
+                                  _toggleReminder(_Reminder.review, value),
+                              onTapTime: () => _pickTime(_Reminder.review),
+                            ),
+                          ],
                         ],
                       ),
 
@@ -1236,10 +1268,14 @@ class _FontSizeOption extends StatelessWidget {
   }
 }
 
+/// The reminders the drawer sets.
+enum _Reminder { morning, evening, review }
+
 class _TimeTile extends StatelessWidget {
   const _TimeTile({
     required this.icon,
     required this.title,
+    this.subtitle,
     required this.time,
     required this.isEnabled,
     required this.onToggle,
@@ -1248,6 +1284,9 @@ class _TimeTile extends StatelessWidget {
 
   final IconData icon;
   final String title;
+
+  /// A line under the title, for a reminder that needs one to make sense.
+  final String? subtitle;
   final String time;
   final bool isEnabled;
   final ValueChanged<bool> onToggle;
@@ -1275,6 +1314,16 @@ class _TimeTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (subtitle case final subtitle?)
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontFamily: kSans,
+                      fontSize: 11,
+                      height: AppLeading.body,
+                      color: palette.mutedText,
+                    ),
+                  ),
                 TapTarget(
                   onTap: onTapTime,
                   semanticLabel: '$title — الوقت الحالي $time، اضغط للتغيير',

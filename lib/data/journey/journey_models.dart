@@ -153,9 +153,13 @@ class ReminderPrefs {
     required this.morning,
     required this.eveningOn,
     required this.evening,
+    this.reviewOn,
+    this.review,
   });
 
-  /// Null unless every field is there: half a setting is not one to adopt.
+  /// Null unless the morning and evening fields are all there: half a
+  /// setting is not one to adopt. The review pair came later, so an account
+  /// saved before it simply has none (see [reviewOn]).
   static ReminderPrefs? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final morningOn = raw['morningOn'];
@@ -168,11 +172,16 @@ class ReminderPrefs {
         evening is! String) {
       return null;
     }
+    final reviewOn = raw['reviewOn'];
+    final review = raw['review'];
+    final hasReview = reviewOn is bool && review is String;
     return ReminderPrefs(
       morningOn: morningOn,
       morning: morning,
       eveningOn: eveningOn,
       evening: evening,
+      reviewOn: hasReview ? reviewOn : null,
+      review: hasReview ? review : null,
     );
   }
 
@@ -181,11 +190,20 @@ class ReminderPrefs {
   final bool eveningOn;
   final String evening;
 
+  /// The review reminder. Both null on an account saved before it existed,
+  /// which a phone fills in from its own setting rather than reading as off.
+  final bool? reviewOn;
+  final String? review;
+
   Map<String, dynamic> toJson() => {
         'morningOn': morningOn,
         'morning': morning,
         'eveningOn': eveningOn,
         'evening': evening,
+        if (reviewOn != null && review != null) ...{
+          'reviewOn': reviewOn,
+          'review': review,
+        },
       };
 
   @override
@@ -194,10 +212,13 @@ class ReminderPrefs {
       other.morningOn == morningOn &&
       other.morning == morning &&
       other.eveningOn == eveningOn &&
-      other.evening == evening;
+      other.evening == evening &&
+      other.reviewOn == reviewOn &&
+      other.review == review;
 
   @override
-  int get hashCode => Object.hash(morningOn, morning, eveningOn, evening);
+  int get hashCode =>
+      Object.hash(morningOn, morning, eveningOn, evening, reviewOn, review);
 }
 
 /// One thing that just happened. The same event updates the screen at once

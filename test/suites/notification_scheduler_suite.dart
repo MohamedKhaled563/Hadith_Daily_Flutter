@@ -1196,6 +1196,161 @@ void notificationSchedulerSuite() {
     });
   });
 
+  group('the review reminder', () {
+    const reviewLine = PlannedReminder(
+      title: 'مراجعة قصيرة',
+      body: 'هل ما زلت تذكر «لا تغضب»؟ دقيقة واحدة تكفي.',
+      payload: 'review:16',
+    );
+    const base = NotificationScheduler.reviewIdBase;
+
+    Future<NotificationScheduleResult> lay(
+      NotificationScheduler scheduler, {
+      bool reviewEnabled = true,
+      TimeOfDay reviewTime = const TimeOfDay(hour: 23, minute: 0),
+    }) =>
+        scheduler.reschedule(
+          morningEnabled: true,
+          morningTime: const TimeOfDay(hour: 23, minute: 50),
+          eveningEnabled: true,
+          eveningTime: const TimeOfDay(hour: 23, minute: 55),
+          reviewEnabled: reviewEnabled,
+          reviewTime: reviewTime,
+        );
+
+    List<List<Object?>> captured() {
+      final calls = verify(() => plugin.zonedSchedule(
+            captureAny(),
+            captureAny(),
+            captureAny(),
+            any(),
+            captureAny(),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            uiLocalNotificationDateInterpretation:
+                any(named: 'uiLocalNotificationDateInterpretation'),
+            payload: captureAny(named: 'payload'),
+          )).captured;
+      return [
+        for (var i = 0; i < calls.length; i += 5) calls.sublist(i, i + 5),
+      ];
+    }
+
+    test('goes out on its own id and channel, beside the morning message',
+        () async {
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) => at.day == pinnedNow.day ? reviewLine : null;
+
+      final result = await lay(scheduler);
+
+      final calls = captured();
+      final today = calls.where((c) => c[0] == base).single;
+      expect(today[1], 'مراجعة قصيرة');
+      expect(today[4], 'review:16');
+      expect((today[3]! as NotificationDetails).android?.channelId,
+          'memo_reviews');
+
+      // The morning message is still there, with its own words.
+      final morning = calls.where((c) => c[0] == 0).single;
+      expect(morning[1], 'رسالة الصباح');
+      expect((morning[3]! as NotificationDetails).android?.channelId,
+          'daily_reminders');
+
+      expect(result.scheduledCount, 29);
+    });
+
+    test('is asked about the moment it fires, every day of the window',
+        () async {
+      final asked = <DateTime>[];
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) {
+          asked.add(at);
+          return reviewLine;
+        };
+
+      await lay(scheduler);
+
+      expect(asked, hasLength(14));
+      expect(asked.first, DateTime(2026, 9, 21, 23));
+      expect(asked.last, DateTime(2026, 10, 4, 23));
+      expect(captured().where((c) => c[0]! as int >= base), hasLength(14));
+    });
+
+    test('does not need the morning or evening reminder to be on', () async {
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) => reviewLine;
+
+      final result = await scheduler.reschedule(
+        morningEnabled: false,
+        morningTime: const TimeOfDay(hour: 23, minute: 50),
+        eveningEnabled: false,
+        eveningTime: const TimeOfDay(hour: 23, minute: 55),
+        reviewEnabled: true,
+        reviewTime: const TimeOfDay(hour: 23, minute: 0),
+      );
+
+      expect(result.scheduledCount, 14);
+      expect(captured().every((c) => c[0]! as int >= base), isTrue);
+    });
+
+    test('switched off, nothing is laid and the queued ones come out',
+        () async {
+      final asked = <DateTime>[];
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) {
+          asked.add(at);
+          return reviewLine;
+        };
+
+      await lay(scheduler, reviewEnabled: false);
+
+      expect(asked, isEmpty);
+      expect(captured().where((c) => c[0]! as int >= base), isEmpty);
+      for (var offset = 0; offset < 14; offset++) {
+        verify(() => plugin.cancel(base + offset, tag: any(named: 'tag')))
+            .called(1);
+      }
+    });
+
+    test('done today, the one already shown is taken out of the shade',
+        () async {
+      // 09:00 has passed at the pinned 10:30, and nothing is queued: today's
+      // review was delivered. With nothing due any more it comes out.
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) => null;
+
+      await lay(scheduler, reviewTime: const TimeOfDay(hour: 9, minute: 0));
+
+      verify(() => plugin.cancel(base, tag: any(named: 'tag'))).called(1);
+    });
+
+    test('still due today, the one already shown stays', () async {
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) => reviewLine;
+
+      await lay(scheduler, reviewTime: const TimeOfDay(hour: 9, minute: 0));
+
+      verifyNever(() => plugin.cancel(base, tag: any(named: 'tag')));
+      // Tomorrow's is laid as usual.
+      expect(captured().where((c) => c[0] == base + 1), hasLength(1));
+    });
+
+    test('a delivered daily message is still left alone', () async {
+      final scheduler = schedulerWith(_FakeDataSource(messages: activePool))
+        ..reviewPlanner = (at) => null;
+
+      await scheduler.reschedule(
+        morningEnabled: true,
+        morningTime: const TimeOfDay(hour: 8, minute: 0),
+        eveningEnabled: false,
+        eveningTime: const TimeOfDay(hour: 20, minute: 0),
+        reviewEnabled: true,
+        // The review time is the default, 09:00: past at the pinned 10:30.
+      );
+
+      verifyNever(() => plugin.cancel(0, tag: any(named: 'tag')));
+    });
+  });
+
   group('asking for permission', () {
     Future<void> lay(NotificationScheduler scheduler) => scheduler.reschedule(
           morningEnabled: true,

@@ -40,6 +40,7 @@ class ReminderFacts {
     required this.data,
     required this.hadithTitle,
     required this.hadithMinutes,
+    this.today,
   });
 
   /// A guest always gets the pool: their reading stays on one phone, and a
@@ -48,6 +49,11 @@ class ReminderFacts {
   final JourneyData data;
   final String? Function(int number) hadithTitle;
   final int Function(int number) hadithMinutes;
+
+  /// The reading day the plan is made on, which a review long overdue is
+  /// treated as due on (see [planReviewReminder]). Null leaves every review
+  /// on its own date.
+  final String? today;
 }
 
 const _hadithPrefix = 'hadith:';
@@ -162,12 +168,9 @@ PlannedReminder? planReminder(
   }
 
   if (missed == 0) {
-    // A review due that day comes first in the morning: it is short, and it
-    // is what keeps a memorized hadith.
-    if (slot == ReminderSlot.morning) {
-      final review = _review(facts, day);
-      if (review != null) return review;
-    }
+    // Reviews are not asked for here: they have a reminder of their own, see
+    // [planReviewReminder]. Taking this slot used to cost the reader their
+    // morning message, and tied every review to the state of their streak.
     return switch (slot) {
       ReminderSlot.morning => _forHadith(
           facts,
@@ -189,18 +192,60 @@ PlannedReminder? planReminder(
   return _forHadith(facts, day, (title, _) => JourneyCopy.placeKept(title));
 }
 
-PlannedReminder? _review(ReminderFacts facts, String day) {
-  for (final number in dueReviews(facts.data.memo, day)) {
-    final title = facts.hadithTitle(number);
-    if (title == null) continue;
-    final words = JourneyCopy.reviewDue(title);
-    return PlannedReminder(
-      title: words.title,
-      body: words.body,
-      payload: reviewPayload(number),
-    );
+/// What the review reminder firing at [at] should say, or null when no
+/// review calls for one that day.
+///
+/// Its own reminder, apart from the morning and evening ones, so it needs
+/// nothing else to be true: not a reading the day before, not a day without
+/// one, not a weekday other than Friday. Review dates are known well in
+/// advance, so every day in the window can be planned now, and a reader who
+/// does not open the app before a review still hears about it.
+///
+/// A review is mentioned on its due day and once more the day after. Past
+/// that the reader knows, and the journey tab still lists it: a daily nag
+/// would only turn a gentle habit into a debt.
+///
+/// A review already overdue when the plan is made counts as due
+/// [ReminderFacts.today]: a reader back after a week hears about it today
+/// and tomorrow, rather than never. Someone who stays away still hears about
+/// it at most twice after their last visit.
+PlannedReminder? planReviewReminder(
+  ReminderFacts facts, {
+  required DateTime at,
+}) {
+  // The same rule as the other personal reminders: what someone memorizes
+  // stays off a lock screen that a shared phone shows to everyone.
+  if (!facts.signedIn) return null;
+  final day = journeyDayKey(at);
+  final yesterday = dayKeyPlus(day, -1);
+  final memo = facts.data.memo;
+  final today = facts.today;
+
+  String dueOf(int number) {
+    final due = memo[number]!.due!;
+    return today != null && due.compareTo(today) < 0 ? today : due;
   }
-  return null;
+
+  final due = [
+    for (final number in dueReviews(memo, day))
+      if (dueOf(number).compareTo(yesterday) >= 0) number,
+  ];
+  if (due.isEmpty) return null;
+
+  // The longest waiting first, which is the one a tap opens.
+  final first = due.first;
+  final title = facts.hadithTitle(first);
+  final late = dueOf(first) != day;
+  final words = due.length > 1
+      ? JourneyCopy.reviewsDue(title, due.length)
+      : late
+          ? JourneyCopy.reviewLate(title)
+          : JourneyCopy.reviewDue(title);
+  return PlannedReminder(
+    title: words.title,
+    body: words.body,
+    payload: reviewPayload(first),
+  );
 }
 
 bool _isFriday(String day) {
@@ -224,7 +269,7 @@ String reminderPlanKey(ReminderFacts facts, String today) {
     _lastPresent(data, today) ?? '-',
     nextHadith(data, today) ?? '-',
     computeStreak(data.days, today).current,
-    // When the next review falls, which decides a morning's words.
+    // When each review falls, which decides the review reminders.
     [
       for (final entry in data.memo.entries)
         if (entry.value.due != null) '${entry.key}@${entry.value.due}',

@@ -82,7 +82,9 @@ class _HadithAppState extends State<HadithApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    NotificationScheduler.instance.planner = JourneyReminders.plan;
+    NotificationScheduler.instance
+      ..planner = JourneyReminders.plan
+      ..reviewPlanner = JourneyReminders.planReview;
     ShareService.onShared = JourneyRepository().recordShared;
     _reminders.start();
     _submissionApprovals.start();
