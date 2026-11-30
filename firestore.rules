@@ -267,16 +267,82 @@ service cloud.firestore {
           && d.publishedAt == request.time;
     }
 
+    // settings/notificationTexts — the words of every notification, as an
+    // admin changes them from the dashboard's «التنبيهات» tab (see
+    // notification_catalog.dart, whose editable keys are listed here). Admin
+    // only, unlike the other settings docs: these go to every reader's lock
+    // screen. The app sends its default for any text it cannot use, so this
+    // only has to keep the doc's shape and size in bounds.
+    //
+    // A write changes one text, which is checked in full; the dashboard
+    // saves them one at a time. Checking every stored text on each write ran
+    // past the rules engine's evaluation limit once three had been edited.
+    function validNotificationText(t) {
+      return t is map
+          && t.keys().hasOnly(['enabled', 'title', 'body', 'updatedAt', 'updatedBy'])
+          && (!('enabled' in t) || t.enabled is bool)
+          && (!('title' in t) || (t.title is string && t.title.size() <= 300))
+          && (!('body' in t) || (t.body is string && t.body.size() <= 300))
+          && (!('updatedAt' in t) || t.updatedAt is timestamp)
+          && (!('updatedBy' in t)
+              || (t.updatedBy is string && t.updatedBy.size() <= 200));
+    }
+
+    function validNotificationTexts() {
+      let d = request.resource.data;
+      let t = d.get('texts', {});
+      let before = resource == null ? {} : resource.data.get('texts', {});
+      let changed = t.diff(before).affectedKeys();
+      return d.keys().hasOnly(['version', 'texts'])
+          && d.get('version', 0) is int
+          && t is map
+          && t.keys().hasOnly([
+                 'slot_morning',
+                 'slot_evening',
+                 'reading_today',
+                 'reading_evening_streak',
+                 'reading_grace',
+                 'reading_place_kept',
+                 'harvest',
+                 'harvest_first_week',
+                 'review_due',
+                 'review_late',
+                 'reviews_due',
+                 'approval_one',
+                 'approval_many',
+                 'reach_100'])
+          && changed.size() <= 1
+          && (!('slot_morning' in changed) || validNotificationText(t.get('slot_morning', {})))
+          && (!('slot_evening' in changed) || validNotificationText(t.get('slot_evening', {})))
+          && (!('reading_today' in changed) || validNotificationText(t.get('reading_today', {})))
+          && (!('reading_evening_streak' in changed) || validNotificationText(t.get('reading_evening_streak', {})))
+          && (!('reading_grace' in changed) || validNotificationText(t.get('reading_grace', {})))
+          && (!('reading_place_kept' in changed) || validNotificationText(t.get('reading_place_kept', {})))
+          && (!('harvest' in changed) || validNotificationText(t.get('harvest', {})))
+          && (!('harvest_first_week' in changed) || validNotificationText(t.get('harvest_first_week', {})))
+          && (!('review_due' in changed) || validNotificationText(t.get('review_due', {})))
+          && (!('review_late' in changed) || validNotificationText(t.get('review_late', {})))
+          && (!('reviews_due' in changed) || validNotificationText(t.get('reviews_due', {})))
+          && (!('approval_one' in changed) || validNotificationText(t.get('approval_one', {})))
+          && (!('approval_many' in changed) || validNotificationText(t.get('approval_many', {})))
+          && (!('reach_100' in changed) || validNotificationText(t.get('reach_100', {})));
+    }
+
     match /settings/{settingId} {
       allow read: if true;
       allow create, update: if (isModerator()
+                  && settingId != 'notificationTexts'
                   && (settingId != 'dailyMessageConfig'
                       || validDailyMessageConfig())
                   && (settingId != 'weeklyBoard' || validWeeklyBoard()))
+                  || (settingId == 'notificationTexts'
+                      && isAdmin()
+                      && validNotificationTexts())
                   || (settingId == 'dailyPool'
                       && request.auth != null
                       && validPoolBump());
-      allow delete: if isModerator();
+      allow delete: if isModerator()
+                  && (settingId != 'notificationTexts' || isAdmin());
     }
 
     // Phase 4: one doc per signed-in user, id = their uid. Phase 11 lets an

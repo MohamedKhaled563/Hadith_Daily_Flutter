@@ -251,6 +251,96 @@ def verify_phase_21(uid_a: str, token_a: str) -> None:
             pass
 
 
+def verify_notification_texts(uid_a: str, token_a: str, token_admin: str) -> None:
+    """settings/notificationTexts: admins write it, nobody else, and only in
+    the shape notification_catalog.dart reads.
+
+    This is the live doc the phones read, so whatever is there is saved first
+    and put back afterwards, exactly as it was."""
+    print("\n== settings/notificationTexts (admin-only notification words) ==")
+    url = f"{FIRESTORE_URL}/settings/notificationTexts"
+    saved = requests.get(url, headers=admin_headers())
+    original = saved.json().get("fields") if saved.status_code == 200 else None
+
+    def put(fields: dict, token: str | None) -> requests.Response:
+        return requests.patch(
+            url, json={"fields": fields}, headers=rest_headers(token)
+        )
+
+    def text(**entry) -> dict:
+        return {"mapValue": {"fields": entry}}
+
+    def doc(texts: dict, **extra) -> dict:
+        return {
+            "version": {"integerValue": "1"},
+            "texts": {"mapValue": {"fields": texts}},
+            **extra,
+        }
+
+    today = text(
+        enabled={"booleanValue": True},
+        title={"stringValue": "حديث اليوم"},
+        body={"stringValue": "«{hadith}»، {minutes} تقريباً."},
+        updatedAt={"timestampValue": "2026-11-30T08:00:00Z"},
+        updatedBy={"stringValue": "admin@test"},
+    )
+    valid = doc({"reading_today": today})
+
+    # Each write may change one text only, so the cases start from no doc.
+    admin_delete("settings", "notificationTexts")
+    try:
+        resp = requests.get(url)
+        check("anyone reads the notification texts", resp.status_code in (200, 404), True)
+
+        check("admin saves notification texts", put(valid, token_admin).status_code == 200, True)
+        check("ordinary reader saves notification texts", put(valid, token_a).status_code == 200, False)
+        check("signed-out client saves notification texts", put(valid, None).status_code == 200, False)
+
+        admin_update("users", uid_a, {"role": "moderator"})
+        try:
+            check("moderator saves notification texts", put(valid, token_a).status_code == 200, False)
+            resp = requests.delete(url, headers=rest_headers(token_a))
+            check("moderator deletes notification texts", resp.status_code == 200, False)
+        finally:
+            admin_update("users", uid_a, {"role": "user"})
+
+        # Each on top of the saved text, so only the one thing named is wrong.
+        bad = {
+            "a key the app does not know": doc({"reading_today": today, "made_up": text(title={"stringValue": "x"})}),
+            "a title over 300 characters": doc({"reading_today": text(title={"stringValue": "ا" * 301})}),
+            "a switch that is not a bool": doc({"reading_today": today, "reach_100": text(enabled={"stringValue": "no"})}),
+            "an unknown field in a text": doc({"reading_today": today, "reach_100": text(color={"stringValue": "red"})}),
+            "an unknown top-level field": doc({"reading_today": today}, extra={"stringValue": "x"}),
+            "a version that is not a number": {
+                "version": {"stringValue": "1"},
+                "texts": {"mapValue": {"fields": {"reading_today": today}}},
+            },
+        }
+        for label, fields in bad.items():
+            check(f"admin saves notification texts with {label}", put(fields, token_admin).status_code == 200, False)
+
+        # A second text on top of the first, the way the dashboard saves.
+        both = doc({"reading_today": today, "reach_100": text(enabled={"booleanValue": False})})
+        check("admin switches off a second notification", put(both, token_admin).status_code == 200, True)
+        three = doc({
+            "reading_today": today,
+            "review_due": text(title={"stringValue": "مراجعة"}),
+            "review_late": text(title={"stringValue": "مراجعة"}),
+        })
+        check("admin changes two texts in one write", put(three, token_admin).status_code == 200, False)
+
+        resp = requests.delete(url, headers=rest_headers(token_admin))
+        check("admin deletes notification texts", resp.status_code == 200, True)
+    finally:
+        if original is None:
+            admin_delete("settings", "notificationTexts")
+        else:
+            requests.patch(
+                url, json={"fields": original}, headers=admin_headers()
+            ).raise_for_status()
+            print("  (put the live notification texts back as they were)")
+
+
 def main() -> int:
     uid_a = f"rules-test-a-{uuid.uuid4().hex[:8]}"
     uid_b = f"rules-test-b-{uuid.uuid4().hex[:8]}"
@@ -1150,6 +1240,8 @@ def main() -> int:
         f"{FIRESTORE_URL}/contentReports/{queue_id}",
         headers=rest_headers(token_admin),
     )
+
+    verify_notification_texts(uid_a, token_a, token_admin)
 
     # -- users/{uid}: delete your own profile doc, never someone else's -----
     # Done last for uid_a, because roleOf() reads this doc and every check

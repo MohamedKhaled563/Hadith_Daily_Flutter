@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadith_app/data/journey/journey_copy.dart';
 import 'package:hadith_app/data/journey/journey_engine.dart';
+import 'package:hadith_app/data/notifications/notification_catalog.dart';
 
 /// The project's own static checks: rules no general linter knows, read
 /// straight from the source. Run with the analyzer and the formatter by
@@ -409,6 +410,32 @@ void main() {
           importedFrom('integration_test'),
           isTrue,
           reason: '$name has no device entry',
+        );
+      }
+    });
+
+    test('firestore.rules accepts exactly the notification texts an admin '
+        'can change', () {
+      // The dashboard saves a text under its catalog key, and the rules
+      // refuse any key they do not list: a key added to one and not the
+      // other would be a text the dashboard shows but can never save.
+      final rules = read('firestore.rules');
+      final validator = rules.substring(
+        rules.indexOf('function validNotificationTexts()'),
+      );
+      final listed = RegExp(r"t\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)")
+          .firstMatch(validator)!
+          .group(1)!;
+      final keys = RegExp("'([^']+)'")
+          .allMatches(listed)
+          .map((m) => m.group(1)!)
+          .toList();
+      expect(keys, kEditableNotificationKeys);
+      for (final key in keys) {
+        expect(
+          validator,
+          contains("validNotificationText(t.get('$key', {}))"),
+          reason: '$key is listed but never checked',
         );
       }
     });
