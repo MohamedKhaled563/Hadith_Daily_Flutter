@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadith_app/core/theme/app_theme.dart';
+import 'package:hadith_app/data/notifications/notification_catalog.dart';
+import 'package:hadith_app/data/notifications/notification_texts_store.dart';
 import 'package:hadith_app/data/services/notification_data_source.dart';
 import 'package:hadith_app/data/services/notification_planner.dart';
 import 'package:hadith_app/data/services/notification_schedule.dart';
@@ -78,6 +80,20 @@ class _FakeDataSource implements NotificationDataSource {
   Future<Map<String, dynamic>> loadSchedule() async {
     if (scheduleError != null) throw scheduleError!;
     return schedule;
+  }
+}
+
+/// settings/notificationTexts from memory.
+class _FakeTexts implements NotificationTextsSource {
+  _FakeTexts(this.data, {this.fail = false});
+
+  final Map<String, dynamic>? data;
+  final bool fail;
+
+  @override
+  Future<Map<String, dynamic>?> load() async {
+    if (fail) throw Exception('offline');
+    return data;
   }
 }
 
@@ -1193,6 +1209,86 @@ void notificationSchedulerSuite() {
       final result = await layDay(scheduler);
 
       expect(result.scheduledCount, 28);
+    });
+
+    group('a pinned message', () {
+      const pool = [
+        {'id': 'm1', 'text': 'رسالة أولى', 'order': 0, 'active': true},
+        {'id': 'm2', 'text': 'رسالة ثانية', 'order': 1, 'active': true},
+      ];
+
+      NotificationScheduler pinnedTomorrow(String messageId) =>
+          schedulerWith(_FakeDataSource(
+            messages: pool,
+            // pinnedNow is 2026-09-21, so tomorrow is ids 2 and 3.
+            schedule: {
+              '2026-09-22': {
+                'morning': {'messageId': messageId, 'text': ''},
+              },
+            },
+          ))
+            ..planner = (at, slot) => morningLine;
+
+      test('reaches every reader: the personal line steps aside that day',
+          () async {
+        await layDay(pinnedTomorrow('m2'));
+
+        final byId = {for (final c in captured()) c[0]: c};
+        expect(byId[2]![1], 'رسالة الصباح');
+        expect(byId[2]![2], 'رسالة ثانية');
+        expect(
+          (byId[2]![3]! as NotificationDetails).android?.channelId,
+          'daily_reminders',
+        );
+        // The evening that day, and every other day, keep the planner.
+        expect(byId[3]![1], 'حديث اليوم');
+        expect(byId[0]![1], 'حديث اليوم');
+        expect(byId[4]![1], 'حديث اليوم');
+      });
+
+      test('to a message since switched off does not hold', () async {
+        await layDay(pinnedTomorrow('gone'));
+
+        final byId = {for (final c in captured()) c[0]: c};
+        expect(byId[2]![1], 'حديث اليوم');
+      });
+    });
+
+    test("the slot titles are the dashboard's", () async {
+      final scheduler = NotificationScheduler.test(
+        plugin: plugin,
+        dataSource: _FakeDataSource(messages: activePool),
+        texts: NotificationTextsStore(
+          source: _FakeTexts({
+            'texts': {
+              NotificationKeys.slotMorning: {'title': 'صباح الخير'},
+              NotificationKeys.slotEvening: {'title': 'قبل النوم'},
+            },
+          }),
+        ),
+        clock: clock,
+      );
+
+      await layDay(scheduler);
+
+      final byId = {for (final c in captured()) c[0]: c};
+      expect(byId[0]![1], 'صباح الخير');
+      expect(byId[1]![1], 'قبل النوم');
+    });
+
+    test('texts that cannot be read fall back to the default titles', () async {
+      final scheduler = NotificationScheduler.test(
+        plugin: plugin,
+        dataSource: _FakeDataSource(messages: activePool),
+        texts: NotificationTextsStore(source: _FakeTexts(null, fail: true)),
+        clock: clock,
+      );
+
+      final result = await layDay(scheduler);
+
+      expect(result.scheduledCount, 28);
+      final byId = {for (final c in captured()) c[0]: c};
+      expect(byId[0]![1], 'رسالة الصباح');
     });
   });
 

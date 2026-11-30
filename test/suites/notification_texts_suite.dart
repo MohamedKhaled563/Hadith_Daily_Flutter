@@ -52,8 +52,8 @@ void notificationTextsSuite() {
 
     test('a default filled with its samples leaves no braces', () {
       for (final kind in kNotificationKinds) {
-        final rendered = NotificationTexts.defaults
-            .render(kind.key, sampleValues(kind))!;
+        final rendered =
+            NotificationTexts.defaults.render(kind.key, sampleValues(kind))!;
         expect(rendered.title, isNot(contains('{')), reason: kind.key);
         expect(rendered.body, isNot(contains('{')), reason: kind.key);
       }
@@ -161,7 +161,8 @@ void notificationTextsSuite() {
         '«الدين النصيحة»، دقيقة واحدة تقريباً.',
       );
       expect(t.title(NotificationKeys.readingGrace), 'لا بأس');
-      expect(t.body(NotificationKeys.reach), 'كلمة كتبتها في دقيقة، وما زالت تصل.');
+      expect(t.body(NotificationKeys.reach),
+          'كلمة كتبتها في دقيقة، وما زالت تصل.');
     });
 
     test('malformed entries and unknown keys are dropped', () {
@@ -250,7 +251,8 @@ void notificationTextsSuite() {
 
     test('a doc that was removed resets the cache to the defaults', () async {
       await NotificationTextsStore(source: _FakeSource(changed)).load();
-      final texts = await NotificationTextsStore(source: _FakeSource(null)).load();
+      final texts =
+          await NotificationTextsStore(source: _FakeSource(null)).load();
       expect(texts.title(NotificationKeys.reach), 'وصلت رسالتك إلى ١٠٠ قارئ');
     });
 

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hadith_app/data/notifications/notification_catalog.dart';
+import 'package:hadith_app/data/notifications/notification_texts.dart';
 import 'package:hadith_app/data/services/notification_data_source.dart';
 import 'package:hadith_app/data/services/notification_scheduler.dart';
 import 'package:hadith_app/data/services/submission_approval_watcher.dart';
@@ -273,15 +275,47 @@ void submissionApprovalSuite() {
         ApprovedSubmission(id: 'a', message: 'الكلمة الطيبة صدقة.'),
       ]);
 
-      expect(text.title, 'قُبلت رسالتك، جزاك الله خيراً');
+      expect(text!.title, 'قُبلت رسالتك، جزاك الله خيراً');
       expect(text.body, 'الكلمة الطيبة صدقة');
     });
 
     test('several are counted, in Arabic digits', () {
       final text = approvalNotificationText([_message('a'), _message('b')]);
 
-      expect(text.title, 'قُبلت رسائلك، جزاك الله خيراً');
+      expect(text!.title, 'قُبلت رسائلك، جزاك الله خيراً');
       expect(text.body, 'عدد الرسائل المقبولة: ٢');
+    });
+
+    test("uses the dashboard's words, with the count filled in", () {
+      final texts = NotificationTexts.fromJson({
+        'texts': {
+          NotificationKeys.approvalOne: {'title': 'شكراً لك'},
+          NotificationKeys.approvalMany: {'body': 'قبلنا {count} من رسائلك'},
+        },
+      });
+      final one = approvalNotificationText([_message('a')], texts)!;
+      expect(one.title, 'شكراً لك');
+      final many =
+          approvalNotificationText([_message('a'), _message('b')], texts)!;
+      expect(many.title, 'قُبلت رسائلك، جزاك الله خيراً');
+      expect(many.body, 'قبلنا ٢ من رسائلك');
+    });
+
+    test('says nothing when the dashboard switched it off', () {
+      final texts = NotificationTexts.fromJson({
+        'texts': {
+          NotificationKeys.approvalOne: {'enabled': false},
+          NotificationKeys.reach: {'enabled': false},
+        },
+      });
+      expect(approvalNotificationText([_message('a')], texts), isNull);
+      // The other one keeps its own switch.
+      expect(
+        approvalNotificationText([_message('a'), _message('b')], texts),
+        isNotNull,
+      );
+      expect(reachNotificationText(texts), isNull);
+      expect(reachNotificationText()!.title, 'وصلت رسالتك إلى ١٠٠ قارئ');
     });
   });
 

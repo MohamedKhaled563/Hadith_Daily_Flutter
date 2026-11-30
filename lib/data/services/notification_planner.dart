@@ -13,6 +13,8 @@ import '../journey/journey_engine.dart';
 import '../journey/journey_models.dart';
 import '../journey/journey_points.dart';
 import '../journey/memorization.dart';
+import '../notifications/notification_catalog.dart';
+import '../notifications/notification_texts.dart';
 
 /// The day's two reminders.
 enum ReminderSlot { morning, evening }
@@ -41,6 +43,7 @@ class ReminderFacts {
     required this.hadithTitle,
     required this.hadithMinutes,
     this.today,
+    this.texts = NotificationTexts.defaults,
   });
 
   /// A guest always gets the pool: their reading stays on one phone, and a
@@ -54,6 +57,11 @@ class ReminderFacts {
   /// treated as due on (see [planReviewReminder]). Null leaves every review
   /// on its own date.
   final String? today;
+
+  /// What each reminder says, and which are switched off, as the dashboard
+  /// last set them. A switched-off line leaves its slot as if it were not
+  /// there: the next line that fits, or the pool.
+  final NotificationTexts texts;
 }
 
 const _hadithPrefix = 'hadith:';
@@ -112,8 +120,10 @@ int _missedBefore(String lastPresent, String day) {
 PlannedReminder? _forHadith(
   ReminderFacts facts,
   String day,
+  String key,
   JourneyMessage Function(String title, int number) message,
 ) {
+  if (!facts.texts.isEnabled(key)) return null;
   final number = nextHadith(facts.data, day);
   if (number == null) return null;
   final title = facts.hadithTitle(number);
@@ -148,16 +158,19 @@ PlannedReminder? planReminder(
 
   // Friday morning sums up the week, if there is a week to sum up. Fridays
   // ahead are planned from what is known now, so a reader who stops before
-  // one gets the ordinary lines instead of an empty harvest.
+  // one gets the ordinary lines instead of an empty harvest, and so does a
+  // Friday whose harvest the dashboard has switched off.
   if (slot == ReminderSlot.morning &&
       _isFriday(day) &&
       missed <= kGentleAwayDays) {
     final harvest = harvestFor(data, day);
-    if (harvest.days > 0) {
+    final key = JourneyCopy.harvestKey(harvest.lastWeekMinutes);
+    if (harvest.days > 0 && facts.texts.isEnabled(key)) {
       final words = JourneyCopy.harvest(
         days: harvest.days,
         minutes: harvest.minutes,
         lastWeekMinutes: harvest.lastWeekMinutes,
+        texts: facts.texts,
       );
       return PlannedReminder(
         title: words.title,
@@ -175,8 +188,12 @@ PlannedReminder? planReminder(
       ReminderSlot.morning => _forHadith(
           facts,
           day,
-          (title, number) =>
-              JourneyCopy.todaysHadith(title, facts.hadithMinutes(number)),
+          NotificationKeys.readingToday,
+          (title, number) => JourneyCopy.todaysHadith(
+            title,
+            facts.hadithMinutes(number),
+            facts.texts,
+          ),
         ),
       ReminderSlot.evening => _eveningStreak(facts, day),
     };
@@ -187,9 +204,19 @@ PlannedReminder? planReminder(
 
   final streak = computeStreak(data.days, day);
   if (missed == 1 && streak.current > 0) {
-    return _forHadith(facts, day, (_, __) => JourneyCopy.graceUsed);
+    return _forHadith(
+      facts,
+      day,
+      NotificationKeys.readingGrace,
+      (_, __) => JourneyCopy.graceUsed(facts.texts),
+    );
   }
-  return _forHadith(facts, day, (title, _) => JourneyCopy.placeKept(title));
+  return _forHadith(
+    facts,
+    day,
+    NotificationKeys.readingPlaceKept,
+    (title, _) => JourneyCopy.placeKept(title, facts.texts),
+  );
 }
 
 /// What the review reminder firing at [at] should say, or null when no
@@ -236,11 +263,21 @@ PlannedReminder? planReviewReminder(
   final first = due.first;
   final title = facts.hadithTitle(first);
   final late = dueOf(first) != day;
-  final words = due.length > 1
-      ? JourneyCopy.reviewsDue(title, due.length)
-      : late
-          ? JourneyCopy.reviewLate(title)
-          : JourneyCopy.reviewDue(title);
+  final texts = facts.texts;
+  final single =
+      late ? NotificationKeys.reviewLate : NotificationKeys.reviewDue;
+  // With several due and that line switched off from the dashboard, the
+  // first one is named alone. With its own line off too, nothing goes out.
+  final JourneyMessage words;
+  if (due.length > 1 && texts.isEnabled(NotificationKeys.reviewsDue)) {
+    words = JourneyCopy.reviewsDue(title, due.length, texts);
+  } else if (texts.isEnabled(single)) {
+    words = late
+        ? JourneyCopy.reviewLate(title, texts)
+        : JourneyCopy.reviewDue(title, texts);
+  } else {
+    return null;
+  }
   return PlannedReminder(
     title: words.title,
     body: words.body,
@@ -256,7 +293,12 @@ bool _isFriday(String day) {
 PlannedReminder? _eveningStreak(ReminderFacts facts, String day) {
   final streak = computeStreak(facts.data.days, day).current;
   if (streak < 3) return null;
-  return _forHadith(facts, day, (_, __) => JourneyCopy.eveningStreak(streak));
+  return _forHadith(
+    facts,
+    day,
+    NotificationKeys.readingEveningStreak,
+    (_, __) => JourneyCopy.eveningStreak(streak, facts.texts),
+  );
 }
 
 /// Changes exactly when a reminder's words could change, so the schedule is

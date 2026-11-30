@@ -98,7 +98,8 @@ const kChannelProgress = 'تقدّم القراءة';
 const kChannelReviews = 'مراجعة المحفوظ';
 const kChannelSubmissions = 'مشاركاتك';
 
-const _hadith = TextPlaceholder('hadith', 'عنوان الحديث', 'إنما الأعمال بالنيات');
+const _hadith =
+    TextPlaceholder('hadith', 'عنوان الحديث', 'إنما الأعمال بالنيات');
 
 /// The keys, so code never spells one by hand.
 abstract final class NotificationKeys {
@@ -139,7 +140,8 @@ const kNotificationKinds = <NotificationKind>[
     key: NotificationKeys.slotMorning,
     tag: NotificationTag.slots,
     label: 'عنوان رسالة الصباح',
-    when: 'كل صباح في الوقت الذي يختاره القارئ (٨:٣٠ صباحاً مبدئياً)، لكل من فعّل '
+    when:
+        'كل صباح في الوقت الذي يختاره القارئ (٨:٣٠ صباحاً مبدئياً)، لكل من فعّل '
         'تذكير الصباح، ما لم يحل محلها تنبيه من «تقدّم القراءة» أو «حصاد '
         'الأسبوع». في اليوم الذي تثبّت فيه رسالة تصل للجميع.',
     channel: kChannelDaily,

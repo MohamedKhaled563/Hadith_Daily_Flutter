@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/utils/arabic_numerals.dart';
-import '../journey/journey_copy.dart';
 import '../journey/journey_engine.dart';
 import '../journey/journey_repository.dart';
 import '../models/insight.dart';
+import '../notifications/notification_catalog.dart';
+import '../notifications/notification_texts.dart';
+import '../notifications/notification_texts_store.dart';
 import 'notification_scheduler.dart';
 
 /// One of the signed-in reader's messages that a moderator has approved.
@@ -133,11 +135,14 @@ class SubmissionApprovalWatcher {
   final void Function(String uid, List<ApprovedSubmission> approved)
       _onApproved;
 
-  static Future<void> _showReach() =>
-      NotificationScheduler.instance.showSubmissionApproved(
-        title: JourneyCopy.reach.title,
-        body: JourneyCopy.reach.body,
-      );
+  static Future<void> _showReach() async {
+    final text = reachNotificationText(
+      await NotificationTextsStore.instance.load(),
+    );
+    if (text == null) return;
+    await NotificationScheduler.instance
+        .showSubmissionApproved(title: text.title, body: text.body);
+  }
 
   /// Approved messages are worth points, counted by the week they were
   /// approved in. One approved before the dashboard stamped `reviewedAt`
@@ -157,9 +162,15 @@ class SubmissionApprovalWatcher {
   static Stream<String?> _authUidChanges() =>
       FirebaseAuth.instance.authStateChanges().map((user) => user?.uid);
 
-  static Future<void> _showNotification(List<ApprovedSubmission> approved) {
-    final text = approvalNotificationText(approved);
-    return NotificationScheduler.instance
+  static Future<void> _showNotification(
+    List<ApprovedSubmission> approved,
+  ) async {
+    final text = approvalNotificationText(
+      approved,
+      await NotificationTextsStore.instance.load(),
+    );
+    if (text == null) return;
+    await NotificationScheduler.instance
         .showSubmissionApproved(title: text.title, body: text.body);
   }
 
@@ -268,20 +279,35 @@ List<ApprovedSubmission> newlyReached(
       .toList();
 }
 
-/// What the notification says. Several approved at once share one
+/// What the notification says, in [texts]' words, or null when the
+/// dashboard has switched it off. Several approved at once share one
 /// notification, so a batch review doesn't buzz the phone once per message.
 /// Worded as a count to sidestep Arabic's dual and plural noun forms.
-({String title, String body}) approvalNotificationText(
-  List<ApprovedSubmission> approved,
-) {
+({String title, String body})? approvalNotificationText(
+  List<ApprovedSubmission> approved, [
+  NotificationTexts texts = NotificationTexts.defaults,
+]) {
   if (approved.length == 1) {
+    const key = NotificationKeys.approvalOne;
+    if (!texts.isEnabled(key)) return null;
     return (
-      title: 'قُبلت رسالتك، جزاك الله خيراً',
+      title: texts.title(key),
       body: displayMessageText(approved.single.message),
     );
   }
-  return (
-    title: 'قُبلت رسائلك، جزاك الله خيراً',
-    body: 'عدد الرسائل المقبولة: ${toArabicDigits(approved.length)}',
-  );
+  final words = texts.render(NotificationKeys.approvalMany, {
+    'count': toArabicDigits(approved.length),
+  });
+  if (words == null) return null;
+  return (title: words.title, body: words.body);
+}
+
+/// What the notification for a message's hundredth reader says, or null
+/// when the dashboard has switched it off.
+({String title, String body})? reachNotificationText([
+  NotificationTexts texts = NotificationTexts.defaults,
+]) {
+  final words = texts.render(NotificationKeys.reach);
+  if (words == null) return null;
+  return (title: words.title, body: words.body);
 }

@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadith_app/data/journey/journey_engine.dart';
 import 'package:hadith_app/data/journey/journey_models.dart';
+import 'package:hadith_app/data/journey/memorization.dart';
+import 'package:hadith_app/data/notifications/notification_catalog.dart';
+import 'package:hadith_app/data/notifications/notification_texts.dart';
 import 'package:hadith_app/data/services/notification_planner.dart';
 
 /// Every state in the plan's table of what each slot says. Pure logic, so it
@@ -206,6 +209,172 @@ void notificationPlannerSuite() {
       );
 
       expect(reminder, isNull);
+    });
+  });
+
+  group('what the dashboard says', () {
+    NotificationTexts texts(Map<String, Object> entries) =>
+        NotificationTexts.fromJson({'texts': entries});
+
+    PlannedReminder? planWith(
+      NotificationTexts texts,
+      JourneyData data, {
+      required DateTime at,
+      required ReminderSlot slot,
+    }) =>
+        planReminder(
+          ReminderFacts(
+            signedIn: true,
+            data: data,
+            hadithTitle: (n) => n == 16 ? 'لا تغضب' : 'الحديث $n',
+            hadithMinutes: (_) => 2,
+            texts: texts,
+          ),
+          at: at,
+          slot: slot,
+        );
+
+    final ordinary = readOn([1], complete: {for (var n = 1; n <= 15; n++) n});
+
+    test("the morning line is the admin's words, with its values", () {
+      final reminder = planWith(
+        texts({
+          NotificationKeys.readingToday: {
+            'title': 'صباح الحديث',
+            'body': '{minutes} مع «{hadith}».',
+          },
+        }),
+        ordinary,
+        at: morning,
+        slot: ReminderSlot.morning,
+      )!;
+      expect(reminder.title, 'صباح الحديث');
+      expect(reminder.body, 'دقيقتان مع «لا تغضب».');
+      expect(reminder.payload, 'hadith:16');
+    });
+
+    test('a line switched off leaves the slot to the pool', () {
+      final off = texts({
+        NotificationKeys.readingToday: {'enabled': false},
+        NotificationKeys.readingEveningStreak: {'enabled': false},
+        NotificationKeys.readingGrace: {'enabled': false},
+        NotificationKeys.readingPlaceKept: {'enabled': false},
+      });
+      expect(
+        planWith(off, ordinary, at: morning, slot: ReminderSlot.morning),
+        isNull,
+      );
+      expect(
+        planWith(off, readOn([1, 2, 3, 4]),
+            at: evening, slot: ReminderSlot.evening),
+        isNull,
+      );
+      expect(
+        planWith(off, readOn([2, 3, 4]),
+            at: morning, slot: ReminderSlot.morning),
+        isNull,
+      );
+      expect(
+        planWith(off, readOn([2]), at: morning, slot: ReminderSlot.morning),
+        isNull,
+      );
+    });
+
+    test('switching one line off leaves the others as they were', () {
+      final reminder = planWith(
+        texts({
+          NotificationKeys.readingToday: {'enabled': false}
+        }),
+        readOn([1, 2, 3, 4]),
+        at: evening,
+        slot: ReminderSlot.evening,
+      )!;
+      expect(reminder.title, 'لم نقرأ اليوم بعد');
+    });
+
+    group('on Friday', () {
+      final week = JourneyData(days: {
+        for (final day in ['2026-11-08', '2026-11-09', '2026-11-12'])
+          day: const JourneyDay(messages: ['m'], seconds: 600),
+      });
+      final friday = DateTime(2026, 11, 13, 8, 30);
+
+      test("the harvest is in the admin's words", () {
+        final reminder = planWith(
+          texts({
+            NotificationKeys.harvestFirstWeek: {
+              'body': 'حضرت {days} هذا الأسبوع.',
+            },
+          }),
+          week,
+          at: friday,
+          slot: ReminderSlot.morning,
+        )!;
+        expect(reminder.title, 'حصاد الأسبوع');
+        expect(reminder.body, 'حضرت ٣ أيام هذا الأسبوع.');
+        expect(reminder.payload, harvestPayload);
+      });
+
+      test('a harvest switched off gives the morning its ordinary line', () {
+        final reminder = planWith(
+          texts({
+            NotificationKeys.harvestFirstWeek: {'enabled': false}
+          }),
+          week,
+          at: friday,
+          slot: ReminderSlot.morning,
+        )!;
+        expect(reminder.title, 'حديث اليوم');
+      });
+    });
+  });
+
+  group('review reminders and the dashboard', () {
+    const due = JourneyData(
+      memo: {
+        9: MemoProgress(parts: 1, box: 0, due: '2026-11-08'),
+        13: MemoProgress(parts: 1, box: 0, due: '2026-11-08'),
+      },
+    );
+    final at = DateTime(2026, 11, 8, 9);
+
+    PlannedReminder? review(Map<String, Object> entries, JourneyData data) =>
+        planReviewReminder(
+          ReminderFacts(
+            signedIn: true,
+            data: data,
+            hadithTitle: (n) => 'الحديث $n',
+            hadithMinutes: (_) => 2,
+            texts: NotificationTexts.fromJson({'texts': entries}),
+          ),
+          at: at,
+        );
+
+    test("several due are in the admin's words", () {
+      final reminder = review({
+        NotificationKeys.reviewsDue: {
+          'body': '{count} للمراجعة، {first} «{hadith}»'
+        },
+      }, due)!;
+      expect(reminder.body, 'حديثين للمراجعة، أولهما «الحديث 9»');
+    });
+
+    test('with that line off, the first is named alone', () {
+      final reminder = review({
+        NotificationKeys.reviewsDue: {'enabled': false},
+      }, due)!;
+      expect(reminder.title, 'مراجعة قصيرة');
+      expect(reminder.body, contains('«الحديث 9»'));
+    });
+
+    test('with every review line off, nothing goes out', () {
+      expect(
+        review({
+          NotificationKeys.reviewsDue: {'enabled': false},
+          NotificationKeys.reviewDue: {'enabled': false},
+        }, due),
+        isNull,
+      );
     });
   });
 

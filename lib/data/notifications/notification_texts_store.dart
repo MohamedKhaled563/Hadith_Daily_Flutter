@@ -89,7 +89,8 @@ class NotificationTextsStore {
     final raw = prefs?.getString(cacheKey);
     if (raw == null) return null;
     try {
-      return NotificationTexts.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return NotificationTexts.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
     } catch (error) {
       debugPrint('NotificationTextsStore: dropping corrupt cache: $error');
       prefs?.remove(cacheKey);

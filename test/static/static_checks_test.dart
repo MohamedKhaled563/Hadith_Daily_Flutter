@@ -423,7 +423,7 @@ void main() {
       final validator = rules.substring(
         rules.indexOf('function validNotificationTexts()'),
       );
-      final listed = RegExp(r"t\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)")
+      final listed = RegExp(r't\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)')
           .firstMatch(validator)!
           .group(1)!;
       final keys = RegExp("'([^']+)'")
