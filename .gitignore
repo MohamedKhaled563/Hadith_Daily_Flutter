@@ -77,3 +77,7 @@ android/.gradle/
 # build, so it turns up in `git status` after anything. It also carries this
 # machine's absolute SDK paths, which mean nothing on anyone else's.
 /android/local.properties
+
+# The studio recordings (128 kbps, ~24 MB). The app bundles the smaller
+# copies tool/encode_hadith_audio.py makes from them, in assets/audio/.
+/assets/Records/

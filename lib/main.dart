@@ -13,6 +13,7 @@ import 'data/journey/board_service.dart';
 import 'data/journey/journey_repository.dart';
 import 'data/repositories/hadith_repository.dart';
 import 'data/services/daily_tip_service.dart';
+import 'data/services/hadith_audio.dart';
 import 'data/services/journey_reminders.dart';
 import 'data/services/moderation_service.dart';
 import 'data/services/notification_lifecycle_refresher.dart';
@@ -51,6 +52,9 @@ void main() async {
     // The community feed filters on this synchronously while building, so
     // it has to be in memory before the first frame.
     ModerationService().load(),
+    // Lock-screen controls for the recited hadith. Must finish before any
+    // player is made, and a failure here only costs those controls.
+    HadithAudio.init(),
   ]);
   runApp(const HadithApp());
 }

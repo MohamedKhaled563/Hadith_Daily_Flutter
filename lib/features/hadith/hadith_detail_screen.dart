@@ -26,11 +26,13 @@ import '../../data/journey/memorization.dart';
 import '../../data/journey/reading_tracker.dart';
 import '../../data/models/hadith.dart';
 import '../../data/repositories/hadith_repository.dart';
+import '../../data/services/hadith_audio.dart';
 import '../../data/services/journey_reminders.dart';
 import '../journey/completion_sheet.dart';
 import '../journey/journey_links.dart';
 import '../journey/journey_share_sheet.dart';
 import '../memorize/memorize_screen.dart';
+import 'hadith_audio_player.dart';
 import 'hadith_explanation_screen.dart';
 
 /// The hadith, its short explanation, and the reading the journey counts.
@@ -93,12 +95,14 @@ class _HadithDetailScreenState extends State<HadithDetailScreen>
     WidgetsBinding.instance.addObserver(this);
     _repo.favoritesListenable.addListener(_onFavoritesChanged);
     JourneyRepository().listenable.addListener(_onFavoritesChanged);
+    HadithAudio().attach(hadith.number);
     _ticker = Timer.periodic(_tickEvery, _onTick);
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    HadithAudio().detach(hadith.number);
     WidgetsBinding.instance.removeObserver(this);
     JourneyRepository().listenable.removeListener(_onFavoritesChanged);
     _repo.favoritesListenable.removeListener(_onFavoritesChanged);
@@ -133,6 +137,9 @@ class _HadithDetailScreenState extends State<HadithDetailScreen>
 
     if (!mounted || !_inForeground || _finished || _tracker.isComplete) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    // Listening to the recitation with the text in front of you is reading,
+    // even with no finger on the screen.
+    if (HadithAudio().isPlaying(hadith.number)) _lastTouch = now;
     if (now.difference(_lastTouch) > _idleLimit) return;
 
     final before = _shownSteps();
@@ -427,6 +434,8 @@ class _HadithDetailScreenState extends State<HadithDetailScreen>
                             icon: Icons.format_quote_rounded,
                             title: 'نص الحديث الشريف',
                           ),
+                          const SizedBox(height: 12),
+                          HadithAudioPlayer(hadith: hadith),
                           const SizedBox(height: 14),
                           _ThreadedSection(
                             key: _sectionKeys[0],
