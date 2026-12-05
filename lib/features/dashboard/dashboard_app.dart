@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/auth/auth_service.dart';
 import 'bulk_add_page.dart';
 import 'bulk_change_requests_page.dart';
+import 'community_shares_page.dart';
 import 'content_reports_page.dart';
 import 'daily_message_schedule_page.dart';
 import 'feedback_messages_page.dart';
@@ -363,6 +364,12 @@ class _DashboardHomeState extends State<_DashboardHome> {
         const Tab(text: 'البلاغات', icon: Icon(Icons.flag_outlined)),
         const ContentReportsPage(),
       ),
+      // Every approved post, and whether it is also one of رسائل اليوم.
+      // Both roles: whoever approves a post decides where it shows.
+      (
+        const Tab(text: 'المشاركات', icon: Icon(Icons.forum_outlined)),
+        const CommunitySharesPage(),
+      ),
       (
         const Tab(
           text: 'تعديل بالجملة',
@@ -402,7 +409,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
       if (widget.isAdmin) ...[
         (
           const Tab(
-            text: 'رسائل اليوم ومشاركات المجتمع',
+            text: 'رسائل اليوم',
             icon: Icon(Icons.event_available_rounded),
           ),
           const DailyMessageSchedulePage(),

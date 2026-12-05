@@ -11,7 +11,8 @@ import '../models/insight.dart';
 import 'daily_pool_version.dart';
 
 /// One candidate from the delivery pool — either an admin-seeded
-/// `dailyMessages` doc or an approved `communityMessages` submission.
+/// `dailyMessages` doc or an approved `communityMessages` submission that a
+/// moderator also put into رسائل اليوم.
 class DailyTip {
   const DailyTip({
     required this.id,
@@ -825,9 +826,12 @@ class DailyTipService {
 
     try {
       final snapshot = await _read(
+        // Approved alone is not enough: most community posts are shares
+        // only, and join the daily messages just when a moderator says so.
         _db
             .collection('communityMessages')
-            .where('status', isEqualTo: 'approved'),
+            .where('status', isEqualTo: 'approved')
+            .where(DailyPoolVersion.inDailyField, isEqualTo: true),
         fromCache: fromCache,
       );
       cached = snapshot.metadata.isFromCache;

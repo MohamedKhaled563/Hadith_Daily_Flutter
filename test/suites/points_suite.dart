@@ -498,13 +498,32 @@ void pointsSuite() {
   group('a writer\'s reach', () {
     test('is said in words that fit the number', () {
       expect(
-        reachLine(timesShown: 0, likeCount: 0),
-        'لم تصل إلى أحد بعد، وستأخذ دورها بين الرسائل',
+        reachLine(timesShown: 0, likeCount: 0, inDailyMessages: true),
+        'لم تصل إلى أحد بعد، وستأخذ دورها بين رسائل اليوم',
       );
-      expect(reachLine(timesShown: 1, likeCount: 0), 'وصلت إلى قارئ واحد');
       expect(
-        reachLine(timesShown: 120, likeCount: 7),
+        reachLine(timesShown: 1, likeCount: 0, inDailyMessages: true),
+        'وصلت إلى قارئ واحد',
+      );
+      expect(
+        reachLine(timesShown: 120, likeCount: 7, inDailyMessages: true),
         'وصلت إلى ١٢٠ قارئ · أعجبت ٧',
+      );
+    });
+
+    test('a share that is not one of the daily messages says so', () {
+      expect(
+        reachLine(timesShown: 0, likeCount: 0, inDailyMessages: false),
+        'منشورة بين مشاركات مجتمع الحديث',
+      );
+      expect(
+        reachLine(timesShown: 0, likeCount: 3, inDailyMessages: false),
+        'منشورة بين مشاركات مجتمع الحديث · أعجبت ٣',
+      );
+      // Shown before the split: those readers were real, so they still count.
+      expect(
+        reachLine(timesShown: 1, likeCount: 0, inDailyMessages: false),
+        'وصلت إلى قارئ واحد',
       );
     });
 

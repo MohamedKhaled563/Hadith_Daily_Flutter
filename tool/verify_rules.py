@@ -734,6 +734,41 @@ def main() -> int:
     )
     check("non-moderator tries the moderator-only pre-approved create shape", resp.status_code == 200, False)
 
+    # Phase 22: only a moderator decides whether a post is also one of
+    # رسائل اليوم, so an author's submission may not carry the flag at all.
+    resp = create_doc(
+        "communityMessages",
+        {
+            "authorUid": uid_a,
+            "authorName": "Rules Test",
+            "hadithNumber": 7,
+            "message": "محاولة دخول رسائل اليوم",
+            "status": "pending",
+            "likeCount": 0,
+            "inDailyMessages": True,
+        },
+        token_a,
+    )
+    check("author submits a post already marked for رسائل اليوم", resp.status_code == 200, False)
+
+    # A moderator's direct create may set it, but only as a bool.
+    resp = create_doc(
+        "communityMessages",
+        {
+            "authorUid": uid_a,
+            "authorName": "من الإكسل",
+            "hadithNumber": 3,
+            "message": "علم غير منطقي",
+            "status": "approved",
+            "likeCount": 0,
+            "inDailyMessages": "yes",
+        },
+        token_admin,
+    )
+    check("moderator create with a non-bool inDailyMessages", resp.status_code == 200, False)
+    if resp.status_code == 200:
+        admin_delete("communityMessages", resp.json()["name"].rsplit("/", 1)[-1])
+
     if created_name:
         doc_id = created_name.rsplit("/", 1)[-1]
 
@@ -767,6 +802,41 @@ def main() -> int:
             f"{FIRESTORE_URL}/communityMessages/{doc_id}/likes/{uid_b}",
             headers=rest_headers(token_b),
         )
+
+        def patch_post(fields: dict, token: str) -> requests.Response:
+            mask = "&".join(f"updateMask.fieldPaths={k}" for k in fields)
+            return requests.patch(
+                f"{FIRESTORE_URL}/communityMessages/{doc_id}?{mask}",
+                json={"fields": _encode_fields(fields)},
+                headers=rest_headers(token),
+            )
+
+        # Phase 22: the author may still fix the text of a pending post...
+        resp = patch_post({"message": "نص معدّل قبل المراجعة"}, token_a)
+        check("author edits the text of own pending post", resp.status_code == 200, True)
+
+        # ...but not approve it. Before phase 22 nothing stopped this.
+        resp = patch_post({"status": "approved"}, token_a)
+        check("author approves own pending post", resp.status_code == 200, False)
+
+        # ...nor put it into رسائل اليوم.
+        resp = patch_post({"inDailyMessages": True}, token_a)
+        check("author marks own pending post for رسائل اليوم", resp.status_code == 200, False)
+
+        # A moderator approving into رسائل اليوم — allowed.
+        admin_update("users", uid_b, {"role": "moderator"})
+        token_b_mod = id_token_for(uid_b)
+        resp = patch_post({"status": "approved", "inDailyMessages": True}, token_b_mod)
+        check("moderator approves a post into رسائل اليوم", resp.status_code == 200, True)
+
+        # ...and taking it out again later, leaving it a share.
+        resp = patch_post({"inDailyMessages": False}, token_b_mod)
+        check("moderator takes a post out of رسائل اليوم", resp.status_code == 200, True)
+        admin_update("users", uid_b, {"role": "user"})
+
+        # A reader who is not staff — denied, even on an approved post.
+        resp = patch_post({"inDailyMessages": True}, token_b)
+        check("reader marks someone's approved post for رسائل اليوم", resp.status_code == 200, False)
 
         # Author deletes their own still-pending submission — allowed.
         resp = requests.delete(
