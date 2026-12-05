@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -9,8 +11,8 @@ import '../../core/widgets/tap_target.dart';
 import '../../data/models/hadith.dart';
 import '../../data/services/hadith_audio.dart';
 
-/// Play, pause and a progress bar for one hadith's recording, sitting with
-/// its text. With [practice], also repeat and a slower speed, for learning
+/// Play and pause for one hadith's recording, sitting with its text, with a
+/// ring round the button that fills as it plays. With [practice], also repeat and a slower speed, for learning
 /// it by heart.
 ///
 /// It only draws and forwards taps: the screen around it decides when the
@@ -32,7 +34,7 @@ class HadithAudioPlayer extends StatelessWidget {
     final audio = HadithAudio();
 
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 14, 4),
       decoration: BoxDecoration(
         color: palette.surfaceSunken,
         borderRadius: BorderRadius.circular(16),
@@ -51,7 +53,7 @@ class HadithAudioPlayer extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: mine
-                        ? const _Progress()
+                        ? const _Times()
                         // The button already says this to a screen reader.
                         : ExcludeSemantics(
                             child: Text(
@@ -110,27 +112,43 @@ class _PlayButton extends StatelessWidget {
             AppHaptics.tap();
             audio.toggle(hadith);
           },
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: green, shape: BoxShape.circle),
-            child: loading
-                ? Padding(
-                    padding: const EdgeInsets.all(13),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: onGreen,
-                    ),
-                  )
-                : Icon(
-                    playing
-                        ? Icons.pause_rounded
-                        : done && mine
-                            ? Icons.replay_rounded
-                            : Icons.play_arrow_rounded,
-                    color: onGreen,
-                    size: 26,
-                  ),
+          child: SizedBox.square(
+            dimension: _ringSize,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Shown only while this hadith is the one playing, so a
+                // button at rest stays a plain green circle.
+                AnimatedOpacity(
+                  opacity: mine ? 1 : 0,
+                  duration: AppDurations.control,
+                  child: const _Ring(),
+                ),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration:
+                      BoxDecoration(color: green, shape: BoxShape.circle),
+                  child: loading
+                      ? Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: onGreen,
+                          ),
+                        )
+                      : Icon(
+                          playing
+                              ? Icons.pause_rounded
+                              : done && mine
+                                  ? Icons.replay_rounded
+                                  : Icons.play_arrow_rounded,
+                          color: onGreen,
+                          size: 26,
+                        ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -138,30 +156,18 @@ class _PlayButton extends StatelessWidget {
   }
 }
 
-/// The bar and the two times. Dragging moves only the bar until let go, so
-/// the recording is not sent to every point the finger passes.
-class _Progress extends StatefulWidget {
-  const _Progress();
+/// The button (44) with a 2dp gap and a 3dp ring on each side.
+const double _ringSize = 54;
 
-  @override
-  State<_Progress> createState() => _ProgressState();
-}
+/// Hands [builder] how far the recording has played and how long it is.
+class _Position extends StatelessWidget {
+  const _Position({required this.builder});
 
-class _ProgressState extends State<_Progress> {
-  double? _dragging;
+  final Widget Function(BuildContext, Duration heard, Duration total) builder;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
     final audio = HadithAudio();
-    final timeStyle = TextStyle(
-      fontFamily: kSans,
-      fontSize: 12,
-      height: 1,
-      fontWeight: FontWeight.w600,
-      color: palette.mutedText,
-    );
-
     return StreamBuilder<Duration?>(
       stream: audio.durationStream,
       initialData: audio.duration,
@@ -171,63 +177,97 @@ class _ProgressState extends State<_Progress> {
           stream: audio.positionStream,
           initialData: audio.position,
           builder: (context, positionSnap) {
-            final totalMs = total.inMilliseconds;
             final heard = positionSnap.data ?? Duration.zero;
-            final value = _dragging ??
-                (totalMs == 0
-                    ? 0.0
-                    : (heard.inMilliseconds / totalMs).clamp(0.0, 1.0));
-            final shown = Duration(milliseconds: (value * totalMs).round());
-
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    activeTrackColor: palette.goldText,
-                    inactiveTrackColor: palette.cardBorder,
-                    thumbColor: palette.goldText,
-                    overlayColor: palette.goldText.withValues(alpha: .12),
-                    thumbShape:
-                        const RoundSliderThumbShape(enabledThumbRadius: 6),
-                    overlayShape:
-                        const RoundSliderOverlayShape(overlayRadius: 16),
-                  ),
-                  child: SizedBox(
-                    height: 28,
-                    child: Slider(
-                      value: value,
-                      padding: EdgeInsets.zero,
-                      semanticFormatterCallback: (_) =>
-                          '${_clock(shown)} من ${_clock(total)}',
-                      onChanged: totalMs == 0
-                          ? null
-                          : (v) => setState(() => _dragging = v),
-                      onChangeEnd: (v) {
-                        audio.seek(
-                          Duration(milliseconds: (v * totalMs).round()),
-                        );
-                        setState(() => _dragging = null);
-                      },
-                    ),
-                  ),
-                ),
-                // The slider reads out both times already.
-                ExcludeSemantics(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(_clock(shown), style: timeStyle),
-                      Text(_clock(total), style: timeStyle),
-                    ],
-                  ),
-                ),
-              ],
-            );
+            return builder(context, heard > total ? total : heard, total);
           },
         );
       },
+    );
+  }
+}
+
+/// The ring round the play button: a faint track, and a gold arc from the
+/// top, going clockwise, as far as the recording has played.
+class _Ring extends StatelessWidget {
+  const _Ring();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return _Position(
+      builder: (context, heard, total) {
+        final totalMs = total.inMilliseconds;
+        final value = totalMs == 0 ? 0.0 : heard.inMilliseconds / totalMs;
+        // The position arrives a few times a second; easing between the
+        // steps keeps the arc moving smoothly instead of ticking.
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: value.clamp(0.0, 1.0)),
+          duration: const Duration(milliseconds: 220),
+          builder: (context, v, _) => CustomPaint(
+            size: const Size.square(_ringSize),
+            painter: _RingPainter(
+              value: v,
+              track: palette.cardBorder,
+              arc: palette.goldText,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.value, required this.track, required this.arc});
+
+  final double value;
+  final Color track;
+  final Color arc;
+
+  static const _stroke = 3.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(_stroke / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _stroke;
+    canvas.drawOval(rect, paint..color = track);
+    if (value <= 0) return;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      2 * math.pi * value,
+      false,
+      paint
+        ..color = arc
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.track != track || old.arc != arc;
+}
+
+/// How far it has played, out of how long it is, beside the button.
+class _Times extends StatelessWidget {
+  const _Times();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return _Position(
+      builder: (context, heard, total) => Text(
+        '${_clock(heard)} من ${_clock(total)}',
+        style: TextStyle(
+          fontFamily: kSans,
+          fontSize: 14.5,
+          height: AppLeading.chrome,
+          fontWeight: FontWeight.w600,
+          color: palette.mutedText,
+        ),
+      ),
     );
   }
 }
