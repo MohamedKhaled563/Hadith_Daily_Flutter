@@ -570,9 +570,16 @@ service cloud.firestore {
       //      update access already is below, so no status/authorUid
       //      constraint; still worth keeping the size/range validation so a
       //      bad row in the sheet can't write garbage.
+      //
+      // Phase 22: `inDailyMessages` says whether an approved post is also
+      // drawn as one of رسائل اليوم, or only shown among the community's
+      // shares. Missing means shares only. Only a moderator sets it — at
+      // approval, or later from the dashboard — so an author's create may
+      // not carry it at all.
       allow create: if (isVerified()
                         && request.resource.data.authorUid == request.auth.uid
                         && request.resource.data.status == 'pending'
+                        && !('inDailyMessages' in request.resource.data)
                         && request.resource.data.likeCount == 0
                         && request.resource.data.message is string
                         && request.resource.data.message.size() > 0
@@ -591,11 +598,16 @@ service cloud.firestore {
                       && request.resource.data.hadithNumber is int
                       && request.resource.data.hadithNumber >= 1
                       && request.resource.data.hadithNumber <= 42
-                      && request.resource.data.status in ['pending', 'approved', 'rejected']);
+                      && request.resource.data.status in ['pending', 'approved', 'rejected']
+                      && request.resource.data.get('inDailyMessages', false) is bool);
 
       // Four unrelated things are allowed to update a message, so this is
       // an OR of four independent conditions:
-      //   1. the author, editing their own still-pending submission
+      //   1. the author, editing the text of their own still-pending
+      //      submission — the text only. Before phase 22 any field could
+      //      change here, status included, so an author could approve
+      //      their own post; now that approval can also put a post into
+      //      رسائل اليوم, that hole is closed.
       //   2. a moderator/admin, changing anything — this is the approve/
       //      reject/edit action; no field restriction, since a moderator is
       //      trusted the way the app's own client code isn't
@@ -618,6 +630,8 @@ service cloud.firestore {
       //      just documented).
       allow update: if (request.auth.uid == resource.data.authorUid
                         && resource.data.status == 'pending'
+                        && request.resource.data.diff(resource.data)
+                             .affectedKeys().hasOnly(['message'])
                         && request.resource.data.message is string
                         && request.resource.data.message.size() > 0
                         && request.resource.data.message.size() <= 2000)

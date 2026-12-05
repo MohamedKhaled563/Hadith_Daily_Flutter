@@ -12,7 +12,7 @@ import 'dashboard_refresh.dart';
 /// NotificationScheduler draws from on-device — see firestore.rules
 /// (phase 12).
 ///
-/// Works like the «رسائل اليوم ومشاركات المجتمع» calendar: a message can be
+/// Works like the «رسائل اليوم» calendar: a message can be
 /// pinned to a specific day's morning or evening reminder
 /// (`settings/notificationSchedule`, see notification_schedule.dart), and
 /// every slot left unpinned is drawn at random from the active messages on

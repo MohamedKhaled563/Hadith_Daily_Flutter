@@ -333,8 +333,8 @@ void main() {
     );
     await wait(tester, 2000);
     expect(find.text(message), findsOneWidget);
-    expect(find.text('موافقة'), findsOneWidget);
-    await press(tester, 'موافقة');
+    expect(find.text('موافقة — المشاركات فقط'), findsOneWidget);
+    await press(tester, 'موافقة — المشاركات ورسائل اليوم');
 
     await until(
       tester,
@@ -347,6 +347,7 @@ void main() {
     final approved = (await doc(tester, 'communityMessages/$messageId'))!;
     expect(approved['reviewedAt'], isA<Timestamp>());
     expect(approved['reviewedBy'], moderator);
+    expect(approved['inDailyMessages'], isTrue);
   });
 
   testWidgets('5. the approval reaches the reader and is worth 15',

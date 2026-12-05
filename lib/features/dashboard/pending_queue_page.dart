@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/services/daily_pool_version.dart';
 import 'dashboard_refresh.dart';
 
 class PendingQueuePage extends StatelessWidget {
@@ -74,9 +75,15 @@ class _PendingCardState extends State<_PendingCard> {
     super.dispose();
   }
 
-  Future<void> _review(String status) async {
+  /// [inDaily] is asked only of an approval: an approved post is always
+  /// one of the community's shares, and with [inDaily] also one of رسائل
+  /// اليوم, which every reader may be given.
+  Future<void> _review(String status, {bool inDaily = false}) async {
     setState(() => _busy = true);
     final uid = FirebaseAuth.instance.currentUser?.uid;
+    // Taken now: a decided post leaves the pending list, so this card is
+    // gone by the time the write returns, and could not show the outcome.
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await widget.doc.reference.update({
         'status': status,
@@ -85,9 +92,25 @@ class _PendingCardState extends State<_PendingCard> {
         'message': _textController.text.trim(),
         'reviewedAt': FieldValue.serverTimestamp(),
         'reviewedBy': uid,
+        if (status == 'approved') DailyPoolVersion.inDailyField: inDaily,
       });
-      // An approval joins (or a later rejection leaves) the delivery pool.
+      // The shares tab lists it now, and with inDaily the daily pool has it.
       DashboardRefresh.markChanged(const ['communityMessages']);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            status != 'approved'
+                ? 'رُفضت الرسالة'
+                : inDaily
+                    ? 'قُبلت، وهي الآن في المشاركات وضمن رسائل اليوم'
+                    : 'قُبلت، وهي الآن في المشاركات فقط',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('تعذّر الحفظ: $e')),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -144,19 +167,38 @@ class _PendingCardState extends State<_PendingCard> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                'عند الموافقة اختر مكانها: «المشاركات فقط» تظهر في مجتمع '
+                'الحديث لمن يفتحه. «المشاركات ورسائل اليوم» تدخل أيضاً مع '
+                'رسائل اليوم فتصل إلى كل القرّاء. يمكن تغيير ذلك لاحقاً من '
+                'تبويب «المشاركات».',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 OutlinedButton.icon(
                   onPressed: _busy ? null : () => _review('rejected'),
                   icon: const Icon(Icons.close_rounded, color: Colors.red),
                   label: const Text('رفض'),
                 ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
+                FilledButton.tonalIcon(
                   onPressed: _busy ? null : () => _review('approved'),
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('موافقة'),
+                  icon: const Icon(Icons.forum_outlined),
+                  label: const Text('موافقة — المشاركات فقط'),
+                ),
+                FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _review('approved', inDaily: true),
+                  icon: const Icon(Icons.wb_sunny_outlined),
+                  label: const Text('موافقة — المشاركات ورسائل اليوم'),
                 ),
               ],
             ),

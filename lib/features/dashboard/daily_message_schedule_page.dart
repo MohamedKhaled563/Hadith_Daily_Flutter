@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import '../../data/services/daily_pool_version.dart';
 import '../../data/services/daily_tip_service.dart';
 import 'bulk_select_bar.dart';
+import 'community_daily.dart';
 import 'dashboard_refresh.dart';
 
-/// One row in the delivery pool — either a dailyMessages doc ("رسائل
-/// اليوم", added by staff) or an approved communityMessages doc
-/// ("مشاركات المجتمع", submitted by app users and approved from the
-/// pending queue). Unified for display — see DailyTipService, which draws
+/// One row in the delivery pool — either a dailyMessages doc (written by
+/// staff) or an approved communityMessages doc that a moderator also put
+/// into رسائل اليوم (DailyPoolVersion.inDailyField). Approved posts without
+/// that flag are shares only and are not listed here; the «المشاركات» tab
+/// lists them all. Unified for display — see DailyTipService, which draws
 /// from exactly this same pool.
 class _PoolEntry {
   _PoolEntry({
@@ -106,6 +108,7 @@ class _DailyMessageSchedulePageState extends State<DailyMessageSchedulePage>
     final cm = await _db
         .collection('communityMessages')
         .where('status', isEqualTo: 'approved')
+        .where(DailyPoolVersion.inDailyField, isEqualTo: true)
         .get();
     for (final doc in cm.docs) {
       final data = doc.data();
@@ -201,6 +204,61 @@ class _DailyMessageSchedulePageState extends State<DailyMessageSchedulePage>
       setState(() => _deletingPaths.remove(entry.ref.path));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذّر الحذف: $e')),
+      );
+    }
+  }
+
+  /// A community post leaves رسائل اليوم but stays among the shares —
+  /// deleting it from here would also have taken it from its writer and
+  /// from the community feed.
+  Future<void> _takeOut(_PoolEntry entry) async {
+    List<String> pins;
+    try {
+      pins = await CommunityDaily.upcomingPins(entry.ref.id);
+    } catch (_) {
+      pins = const [];
+    }
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('إخراجها من رسائل اليوم؟'),
+        content: Text(
+          'تبقى في المشاركات، ولا تُسحب بعد ذلك مع رسائل اليوم.'
+          '${pins.isEmpty ? '' : ' وهي محددة لـ ${pins.join('، ')}، فتُزال من هذه الأيام وتُملأ خاناتها عشوائياً.'}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('إخراجها'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _deletingPaths.add(entry.ref.path));
+    try {
+      await CommunityDaily.setInDaily(entry.ref, inDaily: false);
+      if (!mounted) return;
+      setState(() {
+        _entries?.removeWhere((e) => e.ref.path == entry.ref.path);
+        _deletingPaths.remove(entry.ref.path);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('أُخرجت من رسائل اليوم، وبقيت في المشاركات'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deletingPaths.remove(entry.ref.path));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذّر الحفظ: $e')),
       );
     }
   }
@@ -444,11 +502,11 @@ class _DailyMessageSchedulePageState extends State<DailyMessageSchedulePage>
                 ButtonSegment(value: _SourceFilter.all, label: Text('الكل')),
                 ButtonSegment(
                   value: _SourceFilter.daily,
-                  label: Text('رسائل اليوم'),
+                  label: Text('من الإدارة'),
                 ),
                 ButtonSegment(
                   value: _SourceFilter.community,
-                  label: Text('مشاركات المجتمع'),
+                  label: Text('من المشاركات'),
                 ),
               ],
               selected: {_filter},
@@ -485,7 +543,12 @@ class _DailyMessageSchedulePageState extends State<DailyMessageSchedulePage>
                 return const Center(child: Text('لا توجد نتائج مطابقة'));
               }
 
-              final selectedVisible = visible
+              // Bulk delete is for staff messages only: a community post is
+              // taken out of رسائل اليوم one at a time, and never deleted
+              // from here.
+              final selectable =
+                  visible.where((e) => e.source == 'dailyMessages').toList();
+              final selectedVisible = selectable
                   .where((e) => _selectedPaths.contains(e.ref.path))
                   .length;
 
@@ -494,14 +557,14 @@ class _DailyMessageSchedulePageState extends State<DailyMessageSchedulePage>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 0, 16, 4),
                     child: BulkSelectBar(
-                      visibleCount: visible.length,
+                      visibleCount: selectable.length,
                       selectedVisibleCount: selectedVisible,
                       deleting: _bulkDeleting,
                       onSelectAll: () => setState(() => _selectedPaths
-                          .addAll(visible.map((e) => e.ref.path))),
+                          .addAll(selectable.map((e) => e.ref.path))),
                       onClear: () => setState(() => _selectedPaths
-                          .removeAll(visible.map((e) => e.ref.path))),
-                      onDelete: () => _deleteSelected(visible),
+                          .removeAll(selectable.map((e) => e.ref.path))),
+                      onDelete: () => _deleteSelected(selectable),
                     ),
                   ),
                   Expanded(
@@ -515,14 +578,17 @@ class _DailyMessageSchedulePageState extends State<DailyMessageSchedulePage>
                           key: ValueKey(path),
                           entry: entry,
                           selected: _selectedPaths.contains(path),
-                          onSelectedChanged: _bulkDeleting
+                          onSelectedChanged: _bulkDeleting ||
+                                  entry.source != 'dailyMessages'
                               ? null
                               : (v) => setState(() => v
                                   ? _selectedPaths.add(path)
                                   : _selectedPaths.remove(path)),
                           deleting: _deletingPaths.contains(path),
                           scheduling: _schedulingPaths.contains(path),
-                          onDelete: () => _delete(entry),
+                          onDelete: entry.source == 'communityMessages'
+                              ? () => _takeOut(entry)
+                              : () => _delete(entry),
                           onSchedule: () => _scheduleMessage(entry),
                         );
                       },
@@ -857,7 +923,7 @@ class _PoolRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        isCommunity ? 'من المجتمع' : 'من رسائل اليوم',
+                        isCommunity ? 'من المشاركات' : 'من الإدارة',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -912,12 +978,20 @@ class _PoolRow extends StatelessWidget {
                           ),
                     deleting
                         ? spinner
-                        : IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded,
-                                color: Colors.red),
-                            tooltip: 'حذف نهائياً',
-                            onPressed: onDelete,
-                          ),
+                        : isCommunity
+                            ? IconButton(
+                                icon: Icon(Icons.remove_circle_outline,
+                                    color: Colors.orange[800]),
+                                tooltip:
+                                    'أخرجها من رسائل اليوم (تبقى في المشاركات)',
+                                onPressed: onDelete,
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded,
+                                    color: Colors.red),
+                                tooltip: 'حذف نهائياً',
+                                onPressed: onDelete,
+                              ),
                   ],
                 ),
               ],

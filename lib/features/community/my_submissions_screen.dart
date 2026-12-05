@@ -8,6 +8,7 @@ import '../../core/widgets/app_background.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/circle_icon_button.dart';
 import '../../core/widgets/parchment_card.dart';
+import '../../data/services/daily_pool_version.dart';
 
 /// A submitter's own feedback loop: every message they've ever sent to the
 /// community feed, whatever its current status, so approval/rejection is
@@ -107,6 +108,8 @@ class MySubmissionsScreen extends StatelessWidget {
                                 (data['timesShown'] as num?)?.toInt() ?? 0,
                             likeCount:
                                 (data['likeCount'] as num?)?.toInt() ?? 0,
+                            inDailyMessages:
+                                data[DailyPoolVersion.inDailyField] == true,
                           );
                         },
                       );
@@ -127,6 +130,7 @@ class _SubmissionCard extends StatelessWidget {
     required this.createdAt,
     this.timesShown = 0,
     this.likeCount = 0,
+    this.inDailyMessages = false,
   });
 
   final String message;
@@ -138,6 +142,10 @@ class _SubmissionCard extends StatelessWidget {
   /// Shown, never scored: any signed-in device can raise timesShown.
   final int timesShown;
   final int likeCount;
+
+  /// A moderator also made it one of رسائل اليوم, so every reader may get
+  /// it, rather than only those who open the community's shares.
+  final bool inDailyMessages;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +161,18 @@ class _SubmissionCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _StatusBadge(status: status),
+              Flexible(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _StatusBadge(status: status),
+                    if (status == 'approved' && inDailyMessages)
+                      const _DailyBadge(),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(
                 'الحديث ${toArabicDigits(hadithNumber)}',
                 style: TextStyle(
@@ -180,7 +199,11 @@ class _SubmissionCard extends StatelessWidget {
           if (status == 'approved') ...[
             const SizedBox(height: 10),
             Text(
-              reachLine(timesShown: timesShown, likeCount: likeCount),
+              reachLine(
+                timesShown: timesShown,
+                likeCount: likeCount,
+                inDailyMessages: inDailyMessages,
+              ),
               style: TextStyle(
                 fontFamily: kSans,
                 fontSize: 12.5,
@@ -197,14 +220,61 @@ class _SubmissionCard extends StatelessWidget {
 }
 
 /// How far an approved message has gone, in words.
+///
+/// [timesShown] counts only its turns as one of رسائل اليوم, so a post that
+/// is a share only, and was never one of them, is spoken of as a share.
 @visibleForTesting
-String reachLine({required int timesShown, required int likeCount}) {
-  if (timesShown == 0) return 'لم تصل إلى أحد بعد، وستأخذ دورها بين الرسائل';
+String reachLine({
+  required int timesShown,
+  required int likeCount,
+  required bool inDailyMessages,
+}) {
+  final likes = likeCount == 0 ? '' : ' · أعجبت ${toArabicDigits(likeCount)}';
+  if (timesShown == 0) {
+    return inDailyMessages
+        ? 'لم تصل إلى أحد بعد، وستأخذ دورها بين رسائل اليوم$likes'
+        : 'منشورة بين مشاركات مجتمع الحديث$likes';
+  }
   final readers = timesShown == 1
       ? 'وصلت إلى قارئ واحد'
       : 'وصلت إلى ${toArabicDigits(timesShown)} قارئ';
-  if (likeCount == 0) return readers;
-  return '$readers · أعجبت ${toArabicDigits(likeCount)}';
+  return '$readers$likes';
+}
+
+/// «ضمن رسائل اليوم», beside «مقبولة», on a post a moderator also made one
+/// of the daily messages.
+class _DailyBadge extends StatelessWidget {
+  const _DailyBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final fg = palette.goldText;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: palette.goldWash,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.wb_sunny_outlined, size: 13, color: fg),
+          const SizedBox(width: 5),
+          Text(
+            'ضمن رسائل اليوم',
+            style: TextStyle(
+              fontFamily: kSans,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _StatusBadge extends StatelessWidget {
