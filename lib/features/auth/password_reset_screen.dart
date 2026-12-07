@@ -81,7 +81,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
   Future<void> _send() async {
     final email = _emailController.text.trim();
     if (!looksLikeEmail(email)) {
-      setState(() => _error = 'Ø£Ø¯Ø®Ù„ Ø¨Ø±ÙŠØ¯Ø§Ù‹ Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠØ§Ù‹ ØµØ­ÙŠØ­Ø§Ù‹');
+      setState(() => _error = 'أدخل بريداً إلكترونياً صحيحاً');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -98,14 +98,14 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = 'ØªØ¹Ø°Ù‘Ø± Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø±Ù…Ø² Ø§Ù„Ø¢Ù†ØŒ Ø­Ø§ÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰ Ø¨Ø¹Ø¯ Ù‚Ù„ÙŠÙ„';
+        _error = 'تعذّر إرسال الرمز الآن، حاول مرة أخرى بعد قليل';
       });
       return;
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = 'ØªØ¹Ø°Ù‘Ø± Ø§Ù„Ø§ØªØµØ§Ù„ØŒ ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª ÙˆØ­Ø§ÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰';
+        _error = 'تعذّر الاتصال، تحقق من الإنترنت وحاول مرة أخرى';
       });
       return;
     }
@@ -116,10 +116,10 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       _sending = false;
       _codeSent = true;
       if (result.status == EmailCodeSendStatus.wait) {
-        _notice = 'Ø£Ø±Ø³Ù„Ù†Ø§ Ø±Ù…Ø²Ø§Ù‹ Ù‚Ø¨Ù„ Ù‚Ù„ÙŠÙ„ØŒ ÙˆÙŠÙ…ÙƒÙ† Ø·Ù„Ø¨ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯ Ø¨Ø¹Ø¯ '
+        _notice = 'أرسلنا رمزاً قبل قليل، ويمكن طلب رمز جديد بعد '
             '${_formatWait(result.waitSeconds)}';
       } else if (wasSent) {
-        _notice = 'Ø£Ø±Ø³Ù„Ù†Ø§ Ø±Ù…Ø²Ø§Ù‹ Ø¬Ø¯ÙŠØ¯Ø§Ù‹ØŒ ÙˆØ§Ù„Ø±Ù…Ø² Ø§Ù„Ø³Ø§Ø¨Ù‚ Ù„Ù… ÙŠØ¹Ø¯ ØµØ§Ù„Ø­Ø§Ù‹';
+        _notice = 'أرسلنا رمزاً جديداً، والرمز السابق لم يعد صالحاً';
         _codeController.clear();
       }
     });
@@ -131,12 +131,12 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     final code = _codeController.text;
     final password = _passwordController.text;
     if (code.length != 6) {
-      setState(() => _error = 'Ø§Ù„Ø±Ù…Ø² Ø³ØªØ© Ø£Ø±Ù‚Ø§Ù…');
+      setState(() => _error = 'الرمز ستة أرقام');
       _codeFocus.requestFocus();
       return;
     }
     if (password.length < 8) {
-      setState(() => _error = 'ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± ÙŠØ¬Ø¨ Ø£Ù„Ø§ ØªÙ‚Ù„ Ø¹Ù† Ù¨ Ø£Ø­Ø±Ù');
+      setState(() => _error = 'كلمة المرور يجب ألا تقل عن ٨ أحرف');
       _passwordFocus.requestFocus();
       return;
     }
@@ -159,15 +159,15 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       if (!mounted) return;
       setState(() {
         _resetting = false;
-        _error = 'Ø­ÙÙØ¸Øª ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø©ØŒ Ù„ÙƒÙ† ØªØ¹Ø°Ù‘Ø± Ø§Ù„Ø¯Ø®ÙˆÙ„ ØªÙ„Ù‚Ø§Ø¦ÙŠØ§Ù‹. '
-            'ÙŠÙ…ÙƒÙ† Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø¨Ù‡Ø§ Ø§Ù„Ø¢Ù† Ù…Ù† Ø´Ø§Ø´Ø© ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„';
+        _error = 'حُفظت كلمة المرور الجديدة، لكن تعذّر الدخول تلقائياً. '
+            'يمكن الدخول بها الآن من شاشة تسجيل الدخول';
       });
       return;
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _resetting = false;
-        _error = 'ØªØ¹Ø°Ù‘Ø± Ø§Ù„Ø§ØªØµØ§Ù„ØŒ ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª ÙˆØ­Ø§ÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰';
+        _error = 'تعذّر الاتصال، تحقق من الإنترنت وحاول مرة أخرى';
       });
       return;
     }
@@ -182,12 +182,12 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       _codeController.clear();
       _error = switch (result.status) {
         PasswordResetStatus.wrong =>
-          'Ø§Ù„Ø±Ù…Ø² ØºÙŠØ± ØµØ­ÙŠØ­ØŒ ${_attemptsLeft(result.attemptsLeft)}',
+          'الرمز غير صحيح، ${_attemptsLeft(result.attemptsLeft)}',
         PasswordResetStatus.expired =>
-          'Ø§Ù†ØªÙ‡Øª ØµÙ„Ø§Ø­ÙŠØ© Ù‡Ø°Ø§ Ø§Ù„Ø±Ù…Ø²ØŒ ÙˆÙŠÙ…ÙƒÙ† Ø·Ù„Ø¨ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯ Ù…Ù† Ø§Ù„Ø²Ø± Ø£Ø¯Ù†Ø§Ù‡',
+          'انتهت صلاحية هذا الرمز، ويمكن طلب رمز جديد من الزر أدناه',
         PasswordResetStatus.tooManyAttempts =>
-          'Ø§Ù†ØªÙ‡Øª Ø§Ù„Ù…Ø­Ø§ÙˆÙ„Ø§Øª Ø§Ù„Ù…ØªØ§Ø­Ø© Ù„Ù‡Ø°Ø§ Ø§Ù„Ø±Ù…Ø²ØŒ ÙˆÙŠÙ…ÙƒÙ† Ø·Ù„Ø¨ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯ Ù…Ù† Ø§Ù„Ø²Ø± Ø£Ø¯Ù†Ø§Ù‡',
-        _ => 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù…Ø² ØµØ§Ù„Ø­ Ù„Ù‡Ø°Ø§ Ø§Ù„Ø¨Ø±ÙŠØ¯ØŒ ÙˆÙŠÙ…ÙƒÙ† Ø·Ù„Ø¨ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯ Ù…Ù† Ø§Ù„Ø²Ø± Ø£Ø¯Ù†Ø§Ù‡',
+          'انتهت المحاولات المتاحة لهذا الرمز، ويمكن طلب رمز جديد من الزر أدناه',
+        _ => 'لا يوجد رمز صالح لهذا البريد، ويمكن طلب رمز جديد من الزر أدناه',
       };
     });
     _codeFocus.requestFocus();
@@ -205,16 +205,16 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
   }
 
   static String _attemptsLeft(int left) => switch (left) {
-        1 => 'Ø¨Ù‚ÙŠØª Ù…Ø­Ø§ÙˆÙ„Ø© ÙˆØ§Ø­Ø¯Ø©',
-        2 => 'Ø¨Ù‚ÙŠØª Ù…Ø­Ø§ÙˆÙ„ØªØ§Ù†',
-        _ => 'Ø¨Ù‚ÙŠØª ${toArabicDigits(left)} Ù…Ø­Ø§ÙˆÙ„Ø§Øª',
+        1 => 'بقيت محاولة واحدة',
+        2 => 'بقيت محاولتان',
+        _ => 'بقيت ${toArabicDigits(left)} محاولات',
       };
 
   static String _formatWait(int seconds) {
-    if (seconds < 60) return '${toArabicDigits(seconds)} Ø«Ø§Ù†ÙŠØ©';
+    if (seconds < 60) return '${toArabicDigits(seconds)} ثانية';
     final minutes = (seconds / 60).ceil();
-    if (minutes < 60) return '${toArabicDigits(minutes)} Ø¯Ù‚ÙŠÙ‚Ø©';
-    return '${toArabicDigits((minutes / 60).ceil())} Ø³Ø§Ø¹Ø©';
+    if (minutes < 60) return '${toArabicDigits(minutes)} دقيقة';
+    return '${toArabicDigits((minutes / 60).ceil())} ساعة';
   }
 
   static String _clock(int seconds) {
@@ -230,7 +230,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
     return AppLoadingOverlay(
       visible: _busy,
-      message: _resetting ? 'Ø¬Ø§Ø±Ù Ø­ÙØ¸ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±â€¦' : 'Ø¬Ø§Ø±Ù Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø±Ù…Ø²â€¦',
+      message: _resetting ? 'جارٍ حفظ كلمة المرور…' : 'جارٍ إرسال الرمز…',
       child: AppScreen(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -260,7 +260,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                         Semantics(
                           header: true,
                           child: Text(
-                            _codeSent ? 'ÙƒÙ„Ù…Ø© Ù…Ø±ÙˆØ± Ø¬Ø¯ÙŠØ¯Ø©' : 'Ù†Ø³ÙŠØª ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±ØŸ',
+                            _codeSent ? 'كلمة مرور جديدة' : 'نسيت كلمة المرور؟',
                             textAlign: TextAlign.center,
                             style: textTheme.headlineMedium,
                           ),
@@ -288,7 +288,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                         ],
                         const SizedBox(height: 20),
                         AppButton(
-                          text: _codeSent ? 'Ø­ÙØ¸ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± ÙˆØ§Ù„Ø¯Ø®ÙˆÙ„' : 'Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø±Ù…Ø²',
+                          text: _codeSent ? 'حفظ كلمة المرور والدخول' : 'إرسال الرمز',
                           icon: _codeSent ? Icons.check_rounded : Icons.send_rounded,
                           onPressed: _busy ? null : (_codeSent ? _reset : _send),
                         ),
@@ -296,19 +296,19 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                         if (_codeSent) ...[
                           _LinkButton(
                             text: _resendIn > 0
-                                ? 'Ø¥Ø±Ø³Ø§Ù„ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯ Ø¨Ø¹Ø¯ ${_resendIn > 600 ? _formatWait(_resendIn) : _clock(_resendIn)}'
-                                : 'Ø¥Ø±Ø³Ø§Ù„ Ø±Ù…Ø² Ø¬Ø¯ÙŠØ¯',
+                                ? 'إرسال رمز جديد بعد ${_resendIn > 600 ? _formatWait(_resendIn) : _clock(_resendIn)}'
+                                : 'إرسال رمز جديد',
                             color: palette.goldText,
                             onPressed: _busy || _resendIn > 0 ? null : _send,
                           ),
                           _LinkButton(
-                            text: 'ØªØ¹Ø¯ÙŠÙ„ Ø§Ù„Ø¨Ø±ÙŠØ¯',
+                            text: 'تعديل البريد',
                             color: palette.mutedText,
                             onPressed: _busy ? null : _editEmail,
                           ),
                         ],
                         _LinkButton(
-                          text: 'Ø±Ø¬ÙˆØ¹ Ø¥Ù„Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„',
+                          text: 'رجوع إلى تسجيل الدخول',
                           color: palette.mutedText,
                           onPressed: _busy
                               ? null
@@ -328,8 +328,8 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
   List<Widget> _emailStep(BotanicalPalette palette, TextTheme textTheme) => [
         Text(
-          'Ø§ÙƒØªØ¨ Ø¨Ø±ÙŠØ¯ Ø­Ø³Ø§Ø¨ÙƒØŒ ÙˆØ³Ù†Ø±Ø³Ù„ Ø¥Ù„ÙŠÙ‡ Ø±Ù…Ø²Ø§Ù‹ Ù…Ù† Ø³ØªØ© Ø£Ø±Ù‚Ø§Ù… Ù„Ø§Ø®ØªÙŠØ§Ø± ÙƒÙ„Ù…Ø© '
-          'Ù…Ø±ÙˆØ± Ø¬Ø¯ÙŠØ¯Ø©.',
+          'اكتب بريد حسابك، وسنرسل إليه رمزاً من ستة أرقام لاختيار كلمة '
+          'مرور جديدة.',
           textAlign: TextAlign.center,
           style: textTheme.bodySmall,
         ),
@@ -375,7 +375,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
   List<Widget> _codeStep(BotanicalPalette palette, TextTheme textTheme) => [
         Text(
-          'Ø¥Ù† ÙƒØ§Ù† Ù„Ù‡Ø°Ø§ Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø­Ø³Ø§Ø¨ ÙÙ‚Ø¯ Ø£Ø±Ø³Ù„Ù†Ø§ Ø¥Ù„ÙŠÙ‡ Ø±Ù…Ø²Ø§Ù‹ Ù…Ù† Ø³ØªØ© Ø£Ø±Ù‚Ø§Ù…:',
+          'إن كان لهذا البريد حساب فقد أرسلنا إليه رمزاً من ستة أرقام:',
           textAlign: TextAlign.center,
           style: textTheme.bodySmall,
         ),
@@ -393,7 +393,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'ÙŠØµÙ„ Ø¹Ø§Ø¯Ø©Ù‹ Ø®Ù„Ø§Ù„ Ø¯Ù‚ÙŠÙ‚Ø©ØŒ ÙˆØ¥Ù† ØªØ£Ø®Ø± ÙÙ‚Ø¯ ÙŠÙƒÙˆÙ† ÙÙŠ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ ØºÙŠØ± Ø§Ù„Ù…Ø±ØºÙˆØ¨ ÙÙŠÙ‡Ø§.',
+          'يصل عادةً خلال دقيقة، وإن تأخر فقد يكون في الرسائل غير المرغوب فيها.',
           textAlign: TextAlign.center,
           style: textTheme.bodySmall?.copyWith(color: palette.mutedText),
         ),
@@ -409,7 +409,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
             if (_error != null) setState(() => _error = null);
           },
           onNothingToPaste: () => setState(() => _error =
-              'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù…Ø² Ù…Ù†Ø³ÙˆØ®ØŒ Ø§Ù†Ø³Ø® Ø§Ù„Ø±Ù…Ø² Ù…Ù† Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø«Ù… Ø§Ø¶ØºØ· Â«Ù„ØµÙ‚ Ø§Ù„Ø±Ù…Ø²Â»'),
+              'لا يوجد رمز منسوخ، انسخ الرمز من البريد ثم اضغط «لصق الرمز»'),
         ),
         const SizedBox(height: 10),
         GlassField(
@@ -421,7 +421,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
           trailing: TapTarget(
             onTap: () => setState(() => _obscurePassword = !_obscurePassword),
             semanticLabel:
-                _obscurePassword ? 'Ø¥Ø¸Ù‡Ø§Ø± ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±' : 'Ø¥Ø®ÙØ§Ø¡ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±',
+                _obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
             toggled: !_obscurePassword,
             minSize: 44,
             child: Icon(
@@ -451,7 +451,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
               color: palette.bodyText,
             ),
             decoration: InputDecoration(
-              hintText: 'ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø©ØŒ Ù¨ Ø£Ø­Ø±Ù Ø¹Ù„Ù‰ Ø§Ù„Ø£Ù‚Ù„',
+              hintText: 'كلمة المرور الجديدة، ٨ أحرف على الأقل',
               hintStyle: TextStyle(
                 fontFamily: kSans,
                 fontSize: 13,
