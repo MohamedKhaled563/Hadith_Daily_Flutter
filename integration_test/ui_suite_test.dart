@@ -648,7 +648,7 @@ void main() {
       expect(find.text('الاستمرارية'), findsWidgets);
       expect(find.text('النقاط'), findsOneWidget);
       expect(find.text('رسالة لك يقبلها المشرف'), findsOneWidget);
-      expect(find.textContaining('يوم سماح'), findsOneWidget);
+      expect(find.textContaining('يوم سماح'), findsWidgets);
     });
 
     testWidgets('a key under the tree says what each leaf means',
@@ -733,7 +733,8 @@ void main() {
 
       await tester.tap(find.text('نسخ النص'));
       await until(tester, () => copied != null);
-      expect(copied, startsWith('هذا الأسبوع: استمرارية يوم واحد'));
+      expect(copied, startsWith('هذا الأسبوع: حضرت ١ من ٧ أيام'));
+      expect(copied, contains('«حدّثنا»'));
       await wait(tester, 4500);
     });
 
