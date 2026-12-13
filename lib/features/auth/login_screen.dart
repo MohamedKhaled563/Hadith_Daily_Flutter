@@ -284,7 +284,7 @@ class _LoginScreenState extends State<LoginScreen>
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'أهلاً بك من جديد في مجتمع طيّب قلبك',
+                                'أهلاً بك من جديد في مجتمع «حدّثنا»',
                                 textAlign: TextAlign.center,
                                 style: textTheme.bodySmall,
                               ),
@@ -482,7 +482,7 @@ class _Brand extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'طيّب قلبك',
+          'حدّثنا',
           style: TextStyle(
             fontFamily: kSans,
             fontSize: 30,

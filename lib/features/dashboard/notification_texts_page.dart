@@ -876,7 +876,7 @@ class _NotificationPreview extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Text('طيّب قلبك · الآن', style: theme.textTheme.bodySmall),
+              Text('حدّثنا · الآن', style: theme.textTheme.bodySmall),
             ],
           ),
           const SizedBox(height: 8),

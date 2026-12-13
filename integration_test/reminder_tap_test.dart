@@ -21,7 +21,7 @@ class _NoPool implements NotificationDataSource {
 /// to do the tapping, so this waits for it:
 ///
 ///     flutter test integration_test/reminder_tap_test.dart -d <device>
-///     adb shell pm grant com.prodktstudio.tayebqalbak android.permission.POST_NOTIFICATIONS
+///     adb shell pm grant com.prodktstudio.haddathana android.permission.POST_NOTIFICATIONS
 ///     adb shell cmd statusbar expand-notifications
 ///     (then tap «حديث اليوم»)
 void main() {

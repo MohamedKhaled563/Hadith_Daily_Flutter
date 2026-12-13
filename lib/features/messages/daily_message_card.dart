@@ -131,7 +131,7 @@ class _DailyMessageCardState extends State<DailyMessageCard> {
     final link = AppLinks.storeLink;
     return '« ${_insight.displayMessage} »\n\n'
         'المرتبط بـ: ${_hadith?.title ?? 'حديث نبوي شريف'}\n'
-        'من تطبيق: طيّب قلبك - هدي النبوة'
+        'من تطبيق «حدّثنا» - هدي النبوة'
         '${link == null ? '' : '\n$link'}';
   }
 

@@ -1,4 +1,4 @@
-# Publishing طيّب قلبك to Google Play
+# Publishing حدّثنا to Google Play
 
 A step-by-step runbook for the first release, written against the actual
 state of this repo rather than a generic checklist. Android only; iOS is not
@@ -16,7 +16,7 @@ Verified on 2026-09-23.
 
 | | State |
 | --- | --- |
-| `applicationId` | `com.prodktstudio.tayebqalbak` |
+| `applicationId` | `com.prodktstudio.haddathana` |
 | `versionName` / `versionCode` | `1.0.0` / `1` (from `pubspec.yaml`'s `version: 1.0.0+1`) |
 | `minSdk` / `targetSdk` | 24 / 36 — Play compliant |
 | Permissions | `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, plus benign plugin ones |
@@ -40,7 +40,7 @@ yourself; do not let anyone else (including an assistant) generate it or
 hold the passwords.
 
 ```bash
-keytool -genkey -v -keystore "%USERPROFILE%\tayeb-qalbak-upload.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+keytool -genkey -v -keystore "%USERPROFILE%\haddathana-upload.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 ```
 
 `keytool` is at
@@ -68,7 +68,7 @@ Create `android/key.properties` (gitignored — it will not be committed):
 storePassword=<the keystore password>
 keyPassword=<the key password>
 keyAlias=upload
-storeFile=C:/Users/Mohamed Khaled/tayeb-qalbak-upload.jks
+storeFile=C:/Users/Mohamed Khaled/haddathana-upload.jks
 ```
 
 Use forward slashes in `storeFile`, even on Windows.
@@ -174,7 +174,7 @@ Give the Console that URL under Data safety → Account deletion.
 ## 6. Create the app in Play Console
 
 1. Google Play Console → **Create app**
-   - App name: `طيّب قلبك`
+   - App name: `حدّثنا`
    - Default language: Arabic
    - App or game: App
    - Free or paid: Free

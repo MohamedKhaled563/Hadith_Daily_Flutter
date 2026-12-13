@@ -345,7 +345,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'انضم لمجتمع طيّب قلبك واحفظ تأملاتك',
+                                'انضم لمجتمع «حدّثنا» واحفظ تأملاتك',
                                 textAlign: TextAlign.center,
                                 style: textTheme.bodySmall,
                               ),
@@ -901,7 +901,7 @@ class _Brand extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'طيّب قلبك',
+          'حدّثنا',
           style: TextStyle(
             fontFamily: kSans,
             fontSize: 24,

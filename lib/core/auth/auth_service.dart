@@ -87,7 +87,7 @@ class AuthService {
   static const _webClientId =
       '305295927502-f9mjfcg8nln4gptfnjk968o8ivikst1n.apps.googleusercontent.com';
   static const _iosClientId =
-      '305295927502-4bqfmmrh77fbmjk4mqgd1b5fai0q2hnl.apps.googleusercontent.com';
+      '305295927502-7s71qq05rqgfckbd1us23pjlko17i75o.apps.googleusercontent.com';
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

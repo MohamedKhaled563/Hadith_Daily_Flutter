@@ -39,7 +39,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAXAIksb0SkfQgEvbyvsWTEnZyH7WEmrMI',
-    appId: '1:305295927502:android:4fe2d1ce3f3b828ec8089f',
+    appId: '1:305295927502:android:d7176815970f060cc8089f',
     messagingSenderId: '305295927502',
     projectId: 'hadithdaily-5fc06',
     storageBucket: 'hadithdaily-5fc06.firebasestorage.app',
@@ -47,12 +47,12 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyADXHJPjbXf9cI5LaQNcj3Ov0RwqP54euw',
-    appId: '1:305295927502:ios:3f519d06a5117e7ec8089f',
+    appId: '1:305295927502:ios:d48e54f43dd9b27ec8089f',
     messagingSenderId: '305295927502',
     projectId: 'hadithdaily-5fc06',
     storageBucket: 'hadithdaily-5fc06.firebasestorage.app',
     iosClientId:
-        '305295927502-4bqfmmrh77fbmjk4mqgd1b5fai0q2hnl.apps.googleusercontent.com',
-    iosBundleId: 'com.prodktstudio.tayebqalbak',
+        '305295927502-7s71qq05rqgfckbd1us23pjlko17i75o.apps.googleusercontent.com',
+    iosBundleId: 'com.prodktstudio.haddathana',
   );
 }

@@ -274,7 +274,7 @@ class _HadithDetailScreenState extends State<HadithDetailScreen>
 
     final link = AppLinks.storeLink;
     if (link != null) {
-      buffer.writeln('\nمن تطبيق «طيّب قلبك»');
+      buffer.writeln('\nمن تطبيق «حدّثنا»');
       buffer.writeln(link);
     }
 

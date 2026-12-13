@@ -31,7 +31,7 @@ TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} — طيّب قلبك</title>
+<title>{title} — حدّثنا</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet"
@@ -112,7 +112,7 @@ TEMPLATE = """<!doctype html>
   <main class="doc">
 {body}
   </main>
-  <footer>تطبيق «طيّب قلبك» — أحاديث نبوية وهدايات قلبية</footer>
+  <footer>تطبيق «حدّثنا» — أحاديث نبوية وهدايات قلبية</footer>
 </div>
 </body>
 </html>

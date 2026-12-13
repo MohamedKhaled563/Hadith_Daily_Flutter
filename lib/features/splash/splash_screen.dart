@@ -407,7 +407,7 @@ class _SplashScreenState extends State<SplashScreen>
 
                         // App Name
                         Text(
-                          'طيّب قلبك',
+                          'حدّثنا',
                           style: TextStyle(
                             fontSize: 34,
                             fontWeight: FontWeight.w900,

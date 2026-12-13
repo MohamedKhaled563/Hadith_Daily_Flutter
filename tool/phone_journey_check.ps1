@@ -14,7 +14,7 @@ param([string]$Serial, [string]$Out = 'build\phone_check')
 # as they were.
 $ErrorActionPreference = 'Continue'
 $adb = "$HOME\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-$pkg = 'com.prodktstudio.tayebqalbak'
+$pkg = 'com.prodktstudio.haddathana'
 New-Item -ItemType Directory -Force $Out | Out-Null
 $script:results = @()
 

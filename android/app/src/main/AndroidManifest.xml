@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="com.prodktstudio.tayebqalbak">
+    package="com.prodktstudio.haddathana">
     <!-- Android 13+ requires this at runtime before any notification can
          show — NotificationScheduler requests it the first time a reminder
          is switched on (lib/data/services/notification_scheduler.dart). -->
@@ -26,7 +26,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <application
-        android:label="طيِّب قلبك"
+        android:label="حدّثنا"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

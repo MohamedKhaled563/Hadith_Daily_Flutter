@@ -102,7 +102,7 @@ Future<void> showShareSheet({
                         : 'الحديث $hadithNumber: $hadithTitle',
                   );
                 }
-                buffer.write('\nمن تطبيق «طيّب قلبك»');
+                buffer.write('\nمن تطبيق «حدّثنا»');
                 final link = AppLinks.storeLink;
                 if (link != null) buffer.write('\n$link');
 
