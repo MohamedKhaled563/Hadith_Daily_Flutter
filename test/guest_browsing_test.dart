@@ -49,7 +49,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // The list itself renders, with real bundled content.
-      expect(find.text('الأربعين النووية'), findsOneWidget);
+      expect(find.text('الأربعون النووية'), findsOneWidget);
       expect(find.byType(ListView), findsOneWidget);
 
       // Favourites belong to an account, so a guest starts with none — no

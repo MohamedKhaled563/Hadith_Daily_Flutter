@@ -326,7 +326,6 @@ void pointsSuite() {
           signedIn: true,
           data: data,
           hadithTitle: (number) => 'الحديث $number',
-          hadithMinutes: (_) => 2,
         );
 
     final week = JourneyData(days: {
@@ -346,7 +345,8 @@ void pointsSuite() {
 
       expect(reminder.title, 'حصاد الأسبوع');
       expect(reminder.body,
-          '٤ أيام و٣٣ دقيقة مع الحديث. الأسبوع الماضي كانت ١٨ دقيقة.');
+          '٤ أيام مع الحديث هذا الأسبوع، بعد أسبوع قرأنا فيه أيضاً.');
+      expect(reminder.body, isNot(contains('دقيق')));
       expect(reminder.payload, harvestPayload);
     });
 
@@ -386,7 +386,6 @@ void pointsSuite() {
           signedIn: false,
           data: week,
           hadithTitle: (_) => 'x',
-          hadithMinutes: (_) => 2,
         ),
         at: DateTime(2026, 11, 13, 8, 30),
         slot: ReminderSlot.morning,

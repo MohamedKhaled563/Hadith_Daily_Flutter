@@ -99,6 +99,9 @@ Future<void> shareBoard(
   required String listLabel,
   required List<PosterBoardRow> rows,
 }) {
+  // Read here, from the screen the reader is on: the poster is also drawn
+  // off screen for sending, where the app's theme does not reach.
+  final dark = Theme.of(context).brightness == Brightness.dark;
   return _showPosterSheet(
     context: context,
     caption: JourneyCopy.boardCaption(weekLabel, AppLinks.storeLink),
@@ -110,6 +113,7 @@ Future<void> shareBoard(
       weekLabel: 'أسبوع $weekLabel',
       listLabel: listLabel,
       rows: rows,
+      dark: dark,
     ),
   );
 }

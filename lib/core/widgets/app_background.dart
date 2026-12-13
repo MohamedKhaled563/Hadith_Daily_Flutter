@@ -174,13 +174,13 @@ class _ScreenBackdropState extends State<_ScreenBackdrop> {
 }
 
 /// Tints the sky of the landscape to the hour: lavender and peach at dawn,
-/// a fresh green by day, coral at sunset, a deep blue in the evening. The
+/// a light blue by day, coral at sunset, a deep blue in the evening. The
 /// painting itself never changes; this is a wash over its empty upper half,
 /// fading out well before the hills, so the scene feels like *now*.
 ///
 /// It used to read the clock only at build, trusting the home screen to
 /// rebuild often enough. It doesn't: an app opened at three was still showing
-/// the daytime green at ten past four. So the tint now keeps its own clock —
+/// the daytime sky at ten past four. So the tint now keeps its own clock —
 /// a timer to the top of the next hour, and a fresh look whenever the app
 /// comes back to the foreground (timers do not run while it is suspended).
 class _SkyTint extends StatefulWidget {
@@ -242,7 +242,8 @@ class _SkyTintState extends State<_SkyTint> with WidgetsBindingObserver {
       return const [Color(0x8CB0AAD6), Color(0x73F3C4AF), Color(0x00F3C4AF)];
     }
     if (hour >= 7 && hour < 16) {
-      return const [Color(0x8CA6D6BE), Color(0x59D6ECDE), Color(0x00D6ECDE)];
+      // Day — a clear light blue, as a sky is.
+      return const [Color(0x8C9FCDEB), Color(0x59D3EAF7), Color(0x00D3EAF7)];
     }
     if (hour >= 16 && hour < 19) {
       // Sunset — around Maghrib, matching the sun already in the painting.

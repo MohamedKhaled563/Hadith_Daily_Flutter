@@ -102,11 +102,8 @@ const kChannelSubmissions = 'مشاركاتك';
 /// they read naturally inside the Arabic text an admin edits.
 abstract final class Placeholders {
   static const hadith = 'الحديث';
-  static const readingTime = 'المدة';
   static const streak = 'الاستمرارية';
   static const weekDays = 'أيام القراءة';
-  static const weekMinutes = 'دقائق الأسبوع';
-  static const lastWeekMinutes = 'دقائق الأسبوع الماضي';
   static const count = 'العدد';
   static const first = 'أولها';
 }
@@ -120,11 +117,6 @@ const _weekDays = TextPlaceholder(
   Placeholders.weekDays,
   'أيام القراءة هذا الأسبوع',
   '٤ أيام',
-);
-const _weekMinutes = TextPlaceholder(
-  Placeholders.weekMinutes,
-  'دقائق القراءة هذا الأسبوع',
-  '١٢ دقيقة',
 );
 
 /// The keys, so code never spells one by hand.
@@ -196,11 +188,8 @@ const kNotificationKinds = <NotificationKind>[
     when: 'مكان رسالة الصباح، لقارئ مسجّل قرأ أمس ولم يقرأ اليوم بعد.',
     channel: kChannelProgress,
     title: 'حديث اليوم',
-    body: '«{الحديث}»، {المدة} تقريباً.',
-    placeholders: [
-      _hadith,
-      TextPlaceholder(Placeholders.readingTime, 'مدة قراءته', 'دقيقتان'),
-    ],
+    body: 'نقرأ اليوم «{الحديث}»؟',
+    placeholders: [_hadith],
   ),
   NotificationKind(
     key: NotificationKeys.readingEveningStreak,
@@ -248,17 +237,8 @@ const kNotificationKinds = <NotificationKind>[
         'الأسبوع الماضي أيضاً.',
     channel: kChannelProgress,
     title: 'حصاد الأسبوع',
-    body: '{أيام القراءة} و{دقائق الأسبوع} مع الحديث. الأسبوع الماضي كانت '
-        '{دقائق الأسبوع الماضي}.',
-    placeholders: [
-      _weekDays,
-      _weekMinutes,
-      TextPlaceholder(
-        Placeholders.lastWeekMinutes,
-        'دقائق القراءة الأسبوع الماضي',
-        '٩ دقائق',
-      ),
-    ],
+    body: '{أيام القراءة} مع الحديث هذا الأسبوع، بعد أسبوع قرأنا فيه أيضاً.',
+    placeholders: [_weekDays],
   ),
   NotificationKind(
     key: NotificationKeys.harvestFirstWeek,
@@ -267,8 +247,8 @@ const kNotificationKinds = <NotificationKind>[
     when: 'مثل حصاد الأسبوع، حين لا يكون للقارئ أسبوع ماضٍ يُقارن به.',
     channel: kChannelProgress,
     title: 'حصاد الأسبوع',
-    body: '{أيام القراءة} و{دقائق الأسبوع} مع الحديث.',
-    placeholders: [_weekDays, _weekMinutes],
+    body: '{أيام القراءة} مع الحديث هذا الأسبوع.',
+    placeholders: [_weekDays],
   ),
   NotificationKind(
     key: NotificationKeys.reviewDue,

@@ -33,7 +33,6 @@ void notificationPlannerSuite() {
         signedIn: signedIn,
         data: data,
         hadithTitle: (number) => number == 16 ? 'لا تغضب' : 'الحديث $number',
-        hadithMinutes: (_) => 2,
       );
 
   PlannedReminder? plan(
@@ -69,13 +68,13 @@ void notificationPlannerSuite() {
     });
 
     group('on an ordinary day', () {
-      test('the morning names the next hadith and how long it takes', () {
+      test('the morning names the next hadith, with no minutes', () {
         final data = readOn([1], complete: {for (var n = 1; n <= 15; n++) n});
 
         final reminder = plan(data, ReminderSlot.morning)!;
 
         expect(reminder.title, 'حديث اليوم');
-        expect(reminder.body, '«لا تغضب»، دقيقتان تقريباً.');
+        expect(reminder.body, 'نقرأ اليوم «لا تغضب»؟');
         expect(reminder.payload, 'hadith:16');
       });
 
@@ -202,7 +201,6 @@ void notificationPlannerSuite() {
           signedIn: true,
           data: readOn([1]),
           hadithTitle: (_) => null,
-          hadithMinutes: (_) => 2,
         ),
         at: morning,
         slot: ReminderSlot.morning,
@@ -227,7 +225,6 @@ void notificationPlannerSuite() {
             signedIn: true,
             data: data,
             hadithTitle: (n) => n == 16 ? 'لا تغضب' : 'الحديث $n',
-            hadithMinutes: (_) => 2,
             texts: texts,
           ),
           at: at,
@@ -241,7 +238,7 @@ void notificationPlannerSuite() {
         texts({
           NotificationKeys.readingToday: {
             'title': 'صباح الحديث',
-            'body': '{المدة} مع «{الحديث}».',
+            'body': 'صباحك مع «{الحديث}».',
           },
         }),
         ordinary,
@@ -249,7 +246,7 @@ void notificationPlannerSuite() {
         slot: ReminderSlot.morning,
       )!;
       expect(reminder.title, 'صباح الحديث');
-      expect(reminder.body, 'دقيقتان مع «لا تغضب».');
+      expect(reminder.body, 'صباحك مع «لا تغضب».');
       expect(reminder.payload, 'hadith:16');
     });
 
@@ -344,7 +341,6 @@ void notificationPlannerSuite() {
             signedIn: true,
             data: data,
             hadithTitle: (n) => 'الحديث $n',
-            hadithMinutes: (_) => 2,
             texts: NotificationTexts.fromJson({'texts': entries}),
           ),
           at: at,

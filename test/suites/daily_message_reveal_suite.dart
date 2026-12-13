@@ -109,7 +109,7 @@ Future<void> _pumpHome(
   await tester.pumpWidget(_host(const HomeScreen()));
   if (pressEmblem) {
     await _settle(tester, until: find.textContaining('هل سمعت'));
-    await tester.tap(find.textContaining('طيّب قلبك').first);
+    await tester.tap(find.textContaining('طيِّب قلبك').first);
   }
   await _settle(tester, until: until);
 }
@@ -185,7 +185,7 @@ void dailyMessageRevealSuite() {
       await _pumpHome(tester, 3, _seededDay(3),
           until: find.textContaining('هل سمعت'));
 
-      await tester.tap(find.textContaining('طيّب قلبك').first);
+      await tester.tap(find.textContaining('طيِّب قلبك').first);
       await _settle(tester, until: find.textContaining('رسالة رقم 1'));
       await _settle(tester);
 
@@ -206,7 +206,7 @@ void dailyMessageRevealSuite() {
 
       expect(find.byType(TodayMessageScreen), findsNothing);
       expect(find.textContaining('هل سمعت'), findsOneWidget);
-      expect(find.textContaining('طيّب قلبك'), findsWidgets);
+      expect(find.textContaining('طيِّب قلبك'), findsWidgets);
     });
 
     testWidgets('the system back button leaves the window too', (tester) async {
@@ -228,7 +228,7 @@ void dailyMessageRevealSuite() {
           until: find.textContaining('هل سمعت'));
 
       Future<void> pressAndExpect(int number) async {
-        await tester.tap(find.textContaining('طيّب قلبك').first);
+        await tester.tap(find.textContaining('طيِّب قلبك').first);
         await _settle(tester, until: find.textContaining('رسالة رقم $number'));
         await _settle(tester);
         expect(find.byType(TodayMessageScreen), findsOneWidget);
@@ -267,7 +267,7 @@ void dailyMessageRevealSuite() {
       await _settle(tester);
 
       await _closeWindow(tester);
-      await tester.tap(find.textContaining('طيّب قلبك').first);
+      await tester.tap(find.textContaining('طيِّب قلبك').first);
       await _settle(tester, until: find.textContaining('رسالة رقم 3'));
       await _settle(tester);
 
@@ -280,7 +280,7 @@ void dailyMessageRevealSuite() {
       await _pumpHome(tester, 3, _seededDay(3),
           until: find.textContaining('هل سمعت'));
 
-      final emblem = find.textContaining('طيّب قلبك').first;
+      final emblem = find.textContaining('طيِّب قلبك').first;
       await tester.tap(emblem);
       await tester.tap(emblem, warnIfMissed: false);
       await _settle(tester, until: find.textContaining('رسالة رقم 1'));
@@ -426,7 +426,7 @@ void dailyMessageRevealSuite() {
       await _pumpHome(tester, 1, _seededDay(1),
           until: find.textContaining('هل سمعت'));
 
-      await tester.tap(find.textContaining('طيّب قلبك').first);
+      await tester.tap(find.textContaining('طيِّب قلبك').first);
       await _settle(tester, until: find.text('نلقاك غداً بإذن الله'));
 
       expect(find.textContaining('رسالة رقم 1'), findsOneWidget);

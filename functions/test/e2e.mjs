@@ -332,6 +332,76 @@ await step("a Google account is told how it signs in, with no code", async () =>
   assert.match(mail.subject, /الدخول إلى حسابك/);
 });
 
+console.log("email change");
+
+const h = await signUp("h");
+
+await step("the same address, a taken one, or a bad one sends nothing", async () => {
+  assert.deepEqual(
+    await call("sendEmailChangeCode", h.idToken, {newEmail: h.email.toUpperCase()}),
+    {status: "same"},
+  );
+  assert.deepEqual(
+    await call("sendEmailChangeCode", h.idToken, {newEmail: e.email}),
+    {status: "taken"},
+  );
+  assert.deepEqual(
+    await call("sendEmailChangeCode", h.idToken, {newEmail: "not-an-email"}),
+    {error: "INVALID_ARGUMENT"},
+  );
+  assert.deepEqual(
+    await call("sendEmailChangeCode", null, {newEmail: "x@example.test"}),
+    {error: "UNAUTHENTICATED"},
+  );
+  assert.equal(await sentMail(`change-${h.uid}`), null);
+});
+
+const hNew = `h-new-${Date.now()}@example.test`;
+
+await step("a new address gets a code of its own", async () => {
+  const result = await call("sendEmailChangeCode", h.idToken, {newEmail: hNew});
+  assert.equal(result.status, "sent");
+  const mail = await sentMail(`change-${h.uid}`);
+  assert.match(mail.code, /^[0-9]{6}$/);
+  assert.match(mail.subject, /بريدك الجديد/);
+  assert.equal(
+    (await call("sendEmailChangeCode", h.idToken, {newEmail: hNew})).status,
+    "wait",
+  );
+});
+
+await step("a wrong code counts down and changes nothing", async () => {
+  const {code} = await sentMail(`change-${h.uid}`);
+  assert.deepEqual(
+    await call("confirmEmailChange", h.idToken, {code: wrongCode(code)}),
+    {status: "wrong", attemptsLeft: 4},
+  );
+  assert.equal(await signInStatus(h.email, "secret-pass-1"), 200);
+});
+
+await step("the right code moves the account and tells the old address", async () => {
+  const {code} = await sentMail(`change-${h.uid}`);
+  assert.deepEqual(
+    await call("confirmEmailChange", h.idToken, {code}),
+    {status: "changed", email: hNew},
+  );
+  assert.equal(await signInStatus(h.email, "secret-pass-1"), 400, "old address refused");
+  assert.equal(await signInStatus(hNew, "secret-pass-1"), 200, "new address works");
+  const {body} = await json(`${AUTH}/accounts:signInWithPassword?key=demo`, {
+    method: "POST",
+    body: JSON.stringify({email: hNew, password: "secret-pass-1", returnSecureToken: true}),
+  });
+  assert.equal(await isVerified(body.idToken), true);
+  const notice = await sentMail(`change-notice-${h.uid}`);
+  assert.equal(notice.code, "");
+  assert.match(notice.subject, /تغيّر بريد حسابك/);
+  assert.deepEqual(
+    await call("confirmEmailChange", body.idToken, {code}),
+    {status: "no-code"},
+    "a used code can't be used again",
+  );
+});
+
 console.log("rules");
 
 const verified = fakeToken("rv", {email: "rv@example.test", verified: true});

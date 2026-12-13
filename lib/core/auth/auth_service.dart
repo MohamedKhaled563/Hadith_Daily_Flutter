@@ -79,6 +79,45 @@ class PasswordResetResult {
   final int attemptsLeft;
 }
 
+/// What the server said when asked to email a code to a new address.
+enum EmailChangeSendStatus {
+  sent,
+
+  /// A limit applies; nothing was sent. [EmailChangeSend.waitSeconds] says
+  /// for how long.
+  wait,
+
+  /// Another account already uses that address.
+  taken,
+
+  /// It is already this account's address.
+  same,
+}
+
+class EmailChangeSend {
+  const EmailChangeSend(this.status, {this.waitSeconds = 0});
+  final EmailChangeSendStatus status;
+  final int waitSeconds;
+}
+
+/// What the server said about the code typed to confirm a new address.
+enum EmailChangeStatus {
+  changed,
+  wrong,
+  expired,
+  tooManyAttempts,
+  noCode,
+
+  /// Another account took the address while the code was on its way.
+  taken,
+}
+
+class EmailChangeResult {
+  const EmailChangeResult(this.status, {this.attemptsLeft = 0});
+  final EmailChangeStatus status;
+  final int attemptsLeft;
+}
+
 class AuthService {
   AuthService._internal();
   static final AuthService instance = AuthService._internal();
@@ -536,6 +575,155 @@ class AuthService {
         return const PasswordResetResult(PasswordResetStatus.tooManyAttempts);
       default:
         return const PasswordResetResult(PasswordResetStatus.noCode);
+    }
+  }
+
+  // ------------------------------------------------------ account edits ----
+  //
+  // A signed-in reader can change the name others see and, for an email and
+  // password account, the address it signs in with. A Google or Apple
+  // account's address belongs to that provider and is changed there.
+
+  /// The longest name the account screen accepts.
+  static const maxDisplayNameLength = 40;
+
+  /// 'Google' or 'Apple' for an account that signs in through one of them
+  /// and has no password of its own; null otherwise.
+  String? get signInProviderName {
+    final ids = _auth.currentUser?.providerData.map((p) => p.providerId) ?? [];
+    if (ids.contains('password')) return null;
+    if (ids.contains('google.com')) return 'Google';
+    if (ids.contains('apple.com')) return 'Apple';
+    return null;
+  }
+
+  /// Whether this account can change its address in the app.
+  bool get canChangeEmail =>
+      _auth.currentUser?.providerData.any((p) => p.providerId == 'password') ??
+      false;
+
+  /// Gives the account [newName], keeping names unique as sign-up does: the
+  /// new name's `usernames/` doc is claimed first (create-only, so a name
+  /// someone else holds is refused by the rules), then the account takes
+  /// the name, and only then is the old name let go.
+  ///
+  /// Throws [DisplayNameTakenException] when another account holds the name.
+  /// Posts already shared keep the name they were shared under.
+  Future<void> changeDisplayName(String newName) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Not signed in');
+    final name = newName.trim();
+    if (name.isEmpty) throw ArgumentError.value(newName, 'newName');
+
+    final names = _firestore.collection('usernames');
+    final oldKey = normalizeDisplayName(user.displayName ?? '');
+    final newKey = normalizeDisplayName(name);
+    var claimed = false;
+
+    if (newKey != oldKey) {
+      final existing = await names.doc(newKey).get();
+      if (existing.exists) {
+        // Held by this same account already (a release that failed
+        // earlier): nothing to claim.
+        if (existing.data()?['uid'] != user.uid) {
+          throw DisplayNameTakenException();
+        }
+      } else {
+        try {
+          await names.doc(newKey).set({'uid': user.uid});
+          claimed = true;
+        } on FirebaseException catch (e) {
+          // Someone claimed it between the read and the write.
+          if (e.code == 'permission-denied') throw DisplayNameTakenException();
+          rethrow;
+        }
+      }
+    }
+
+    try {
+      await user.updateDisplayName(name);
+      await user.reload();
+    } catch (_) {
+      // The account kept its old name, so the new one goes back.
+      if (claimed) {
+        await names.doc(newKey).delete().catchError((_) {});
+      }
+      rethrow;
+    }
+
+    await _mirrorUserDocBestEffort(_auth.currentUser ?? user);
+
+    // Let the old name go, so someone else may take it. Only a doc this
+    // account holds; a failure leaves the old name reserved, nothing worse.
+    if (newKey != oldKey && oldKey.isNotEmpty) {
+      try {
+        final old = await names.doc(oldKey).get();
+        if (old.data()?['uid'] == user.uid) await old.reference.delete();
+      } catch (error) {
+        debugPrint('releasing usernames/$oldKey failed: $error');
+      }
+    }
+  }
+
+  /// Checks [password] by signing in again with it, then asks the server to
+  /// email a code to [newEmail]. A wrong password surfaces as the
+  /// [FirebaseAuthException] of the sign-in (`wrong-password` or
+  /// `invalid-credential`).
+  Future<EmailChangeSend> sendEmailChangeCode({
+    required String newEmail,
+    required String password,
+  }) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) throw StateError('Not signed in');
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+    // So the server reads the new sign-in time from the token.
+    await _auth.currentUser?.getIdToken(true);
+
+    final data = await _callFunction('sendEmailChangeCode', {
+      'newEmail': newEmail.trim(),
+    });
+    int seconds(String key) => (data[key] as num?)?.toInt() ?? 60;
+    return switch (data['status']) {
+      'sent' => EmailChangeSend(
+          EmailChangeSendStatus.sent,
+          waitSeconds: seconds('resendAfterSeconds'),
+        ),
+      'wait' => EmailChangeSend(
+          EmailChangeSendStatus.wait,
+          waitSeconds: seconds('retryAfterSeconds'),
+        ),
+      'same' => const EmailChangeSend(EmailChangeSendStatus.same),
+      _ => const EmailChangeSend(EmailChangeSendStatus.taken),
+    };
+  }
+
+  /// Checks the code sent to the new address. On success the account signs
+  /// in with the new address from now on, and the local user and ID token
+  /// are refreshed so the app and the security rules see it at once.
+  Future<EmailChangeResult> confirmEmailChange(String code) async {
+    final data = await _callFunction('confirmEmailChange', {'code': code});
+    switch (data['status']) {
+      case 'changed':
+        await _refreshVerified();
+        final user = _auth.currentUser;
+        if (user != null) await _mirrorUserDocBestEffort(user);
+        return const EmailChangeResult(EmailChangeStatus.changed);
+      case 'wrong':
+        return EmailChangeResult(
+          EmailChangeStatus.wrong,
+          attemptsLeft: (data['attemptsLeft'] as num?)?.toInt() ?? 0,
+        );
+      case 'expired':
+        return const EmailChangeResult(EmailChangeStatus.expired);
+      case 'too-many-attempts':
+        return const EmailChangeResult(EmailChangeStatus.tooManyAttempts);
+      case 'taken':
+        return const EmailChangeResult(EmailChangeStatus.taken);
+      default:
+        return const EmailChangeResult(EmailChangeStatus.noCode);
     }
   }
 

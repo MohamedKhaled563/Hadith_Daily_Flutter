@@ -105,13 +105,11 @@ class JourneyCopy {
 
   /// The morning reminder of a reader who has not read today.
   static JourneyMessage todaysHadith(
-    String title,
-    int minutes, [
+    String title, [
     NotificationTexts texts = NotificationTexts.defaults,
   ]) =>
       _notification(texts, NotificationKeys.readingToday, {
         Placeholders.hadith: title,
-        Placeholders.readingTime: arabicMinuteCount(minutes),
       });
 
   /// The evening reminder of a reader with a streak to keep.
@@ -144,18 +142,15 @@ class JourneyCopy {
       ? NotificationKeys.harvest
       : NotificationKeys.harvestFirstWeek;
 
-  /// The Friday morning reminder: the week so far, against the last.
+  /// The Friday morning reminder: the days read this week. Minutes are left
+  /// out on purpose: the owner asked that no notification count them.
   static JourneyMessage harvest({
     required int days,
-    required int minutes,
     required int lastWeekMinutes,
     NotificationTexts texts = NotificationTexts.defaults,
   }) =>
       _notification(texts, harvestKey(lastWeekMinutes), {
         Placeholders.weekDays: arabicDayCount(days),
-        Placeholders.weekMinutes: arabicMinuteCount(minutes),
-        if (lastWeekMinutes > 0)
-          Placeholders.lastWeekMinutes: arabicMinuteCount(lastWeekMinutes),
       });
 
   static const harvestInvitation = 'حصاد أسبوعي مع الحديث';
