@@ -33,7 +33,7 @@
 			<array>
 				<!-- REVERSED_CLIENT_ID from GoogleService-Info.plist, required
 				     so Google Sign-In can redirect back into the app. -->
-				<string>com.googleusercontent.apps.305295927502-4bqfmmrh77fbmjk4mqgd1b5fai0q2hnl</string>
+				<string>com.googleusercontent.apps.305295927502-7s71qq05rqgfckbd1us23pjlko17i75o</string>
 			</array>
 		</dict>
 	</array>
