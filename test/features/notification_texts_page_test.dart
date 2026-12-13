@@ -141,12 +141,12 @@ void main() {
 
     await tester.enterText(
       find.byKey(const ValueKey('body-reading_today')),
-      '{المدة} مع «{الحديث}».',
+      'صباحك مع «{الحديث}».',
     );
     await tester.pump();
     expect(
       previewBody(tester, NotificationKeys.readingToday),
-      'دقيقتان مع «إنما الأعمال بالنيات».',
+      'صباحك مع «إنما الأعمال بالنيات».',
     );
 
     await tester.tap(find.byKey(const ValueKey('save-reading_today')));
@@ -156,7 +156,7 @@ void main() {
       (
         NotificationKeys.readingToday,
         null,
-        '{المدة} مع «{الحديث}».',
+        'صباحك مع «{الحديث}».',
         'admin@example.com',
       ),
     ]);
@@ -182,7 +182,7 @@ void main() {
     expect(save.enabled, isFalse);
     expect(
       previewBody(tester, NotificationKeys.readingToday),
-      '«إنما الأعمال بالنيات»، دقيقتان تقريباً.',
+      'نقرأ اليوم «إنما الأعمال بالنيات»؟',
     );
     expect(admin.saves, isEmpty);
   });

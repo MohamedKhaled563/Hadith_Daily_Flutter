@@ -1111,7 +1111,7 @@ void notificationSchedulerSuite() {
   group('reminders with words of their own', () {
     const morningLine = PlannedReminder(
       title: 'حديث اليوم',
-      body: '«لا تغضب»، دقيقتان تقريباً.',
+      body: 'نقرأ اليوم «لا تغضب»؟',
       payload: 'hadith:16',
     );
 
@@ -1153,7 +1153,7 @@ void notificationSchedulerSuite() {
 
       final today = captured().where((c) => c[0] == 0).single;
       expect(today[1], 'حديث اليوم');
-      expect(today[2], '«لا تغضب»، دقيقتان تقريباً.');
+      expect(today[2], 'نقرأ اليوم «لا تغضب»؟');
       expect(today[4], 'hadith:16');
       final details = today[3]! as NotificationDetails;
       expect(details.android?.channelId, 'reading_journey');

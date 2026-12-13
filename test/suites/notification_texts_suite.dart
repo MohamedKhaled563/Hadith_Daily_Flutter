@@ -88,8 +88,12 @@ void notificationTextsSuite() {
     final grace = kNotificationCatalog[NotificationKeys.readingGrace]!;
 
     test('accepts known placeholders, in any order or none', () {
-      expect(templateProblem(today, '{المدة} مع «{الحديث}»'), isNull);
+      expect(templateProblem(today, 'صباحك مع «{الحديث}»'), isNull);
       expect(templateProblem(today, 'حديث قصير ينتظرك'), isNull);
+    });
+
+    test('the minutes a reading takes are no longer a placeholder', () {
+      expect(templateProblem(today, '{المدة} مع «{الحديث}»'), contains('{المدة}'));
     });
 
     test('refuses empty, too long, and unknown placeholders', () {
@@ -107,25 +111,42 @@ void notificationTextsSuite() {
 
     const values = {
       Placeholders.hadith: 'الدين النصيحة',
-      Placeholders.readingTime: 'دقيقة واحدة',
     };
 
     test('defaults say what the app said before', () {
       final rendered = NotificationTexts.defaults
           .render(NotificationKeys.readingToday, values)!;
       expect(rendered.title, 'حديث اليوم');
-      expect(rendered.body, '«الدين النصيحة»، دقيقة واحدة تقريباً.');
+      expect(rendered.body, 'نقرأ اليوم «الدين النصيحة»؟');
     });
 
     test("an admin's words are used, with values filled in", () {
       final rendered = texts({
         NotificationKeys.readingToday: {
           'title': 'معك دقيقة؟',
-          'body': '{المدة} مع «{الحديث}»',
+          'body': 'صباحك مع «{الحديث}»',
         },
       }).render(NotificationKeys.readingToday, values)!;
       expect(rendered.title, 'معك دقيقة؟');
-      expect(rendered.body, 'دقيقة واحدة مع «الدين النصيحة»');
+      expect(rendered.body, 'صباحك مع «الدين النصيحة»');
+    });
+
+    test('a saved text that still counts minutes gives way to the default',
+        () {
+      final saved = texts({
+        NotificationKeys.readingToday: {'body': '{المدة} مع «{الحديث}»'},
+        NotificationKeys.harvest: {
+          'body': '{أيام القراءة} و{دقائق الأسبوع} مع الحديث.',
+        },
+      });
+      expect(
+        saved.body(NotificationKeys.readingToday, values),
+        'نقرأ اليوم «الدين النصيحة»؟',
+      );
+      expect(
+        saved.body(NotificationKeys.harvest, {Placeholders.weekDays: '٤ أيام'}),
+        '٤ أيام مع الحديث هذا الأسبوع، بعد أسبوع قرأنا فيه أيضاً.',
+      );
     });
 
     test('changing only the title keeps the default body', () {
@@ -133,7 +154,7 @@ void notificationTextsSuite() {
         NotificationKeys.readingToday: {'title': 'صباح الخير'},
       }).render(NotificationKeys.readingToday, values)!;
       expect(rendered.title, 'صباح الخير');
-      expect(rendered.body, '«الدين النصيحة»، دقيقة واحدة تقريباً.');
+      expect(rendered.body, 'نقرأ اليوم «الدين النصيحة»؟');
     });
 
     test('a switched-off notification renders nothing', () {
@@ -161,7 +182,7 @@ void notificationTextsSuite() {
       });
       expect(
         t.body(NotificationKeys.readingToday, values),
-        '«الدين النصيحة»، دقيقة واحدة تقريباً.',
+        'نقرأ اليوم «الدين النصيحة»؟',
       );
       expect(t.title(NotificationKeys.readingGrace), 'لا بأس');
       expect(t.body(NotificationKeys.reach),

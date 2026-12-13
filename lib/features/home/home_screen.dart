@@ -595,7 +595,7 @@ class _BrowseAllPill extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                'الأربعين النووية',
+                'الأربعون النووية',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -940,7 +940,7 @@ class _HeartbeatHadithCircleState extends State<_HeartbeatHadithCircle>
               ),
               const SizedBox(height: 6),
               Text(
-                'طيّب قلبك',
+                'طيِّب قلبك',
                 style: TextStyle(
                   fontFamily: kSans,
                   fontSize: 36,

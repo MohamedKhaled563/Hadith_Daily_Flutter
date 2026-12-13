@@ -160,8 +160,8 @@ void regressionSuite({
       await tester.pumpWidget(wrap(const HomeScreen()));
       await settle(tester);
 
-      expect(find.text('طيّب قلبك'), findsWidgets);
-      await tester.tap(find.text('الأربعين النووية'));
+      expect(find.text('طيِّب قلبك'), findsWidgets);
+      await tester.tap(find.text('الأربعون النووية'));
       await settle(tester, 12);
       expect(find.byType(HadithListScreen), findsOneWidget);
     });
@@ -180,7 +180,7 @@ void regressionSuite({
 
       await tester.tap(tab('الرئيسية'));
       await settle(tester);
-      expect(find.text('الأربعين النووية'), findsOneWidget);
+      expect(find.text('الأربعون النووية'), findsOneWidget);
     });
 
     testWidgets('the settings drawer still opens from Home', (tester) async {

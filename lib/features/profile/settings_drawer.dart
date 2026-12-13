@@ -28,6 +28,7 @@ import '../community/my_submissions_screen.dart';
 import '../community/report_sheet.dart';
 import '../favorites/favorites_screen.dart';
 import '../legal/legal_document_screen.dart';
+import 'account_screen.dart';
 import 'delete_account_sheet.dart';
 
 class SettingsDrawer extends StatefulWidget {
@@ -632,6 +633,15 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                         _SettingsCard(
                           children: [
                             _NavTile(
+                              icon: Icons.manage_accounts_outlined,
+                              title: 'تعديل بيانات الحساب',
+                              onTap: () => Navigator.push(
+                                context,
+                                appPageRoute(child: const AccountScreen()),
+                              ),
+                            ),
+                            _Divider(),
+                            _NavTile(
                               icon: Icons.logout_rounded,
                               title: 'تسجيل الخروج',
                               onTap: _confirmLogout,
@@ -665,7 +675,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'إصدار ${AppInfo.version} — الأربعين النووية',
+                              'إصدار ${AppInfo.version} — الأربعون النووية',
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall

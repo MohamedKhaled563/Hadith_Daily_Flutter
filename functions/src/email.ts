@@ -109,3 +109,34 @@ export function buildProviderEmail(provider: "Google" | "Apple"): Mail {
     after: ["إن لم يكن الطلب منك فلا حاجة لفعل شيء."],
   });
 }
+
+/** Confirms a new address for an account that is moving to it. */
+export function buildEmailChangeEmail(code: string): Mail {
+  return render({
+    subject: `رمز تأكيد بريدك الجديد في طيّب قلبك: ${code}`,
+    lead: ["طلبت نقل حسابك في طيّب قلبك إلى هذا البريد، وهذا رمز التأكيد:"],
+    code,
+    after: [
+      "الرمز صالح لعشر دقائق، ويُكتب في شاشة تعديل الحساب داخل التطبيق.",
+      "إن لم يكن الطلب منك فلا حاجة لفعل شيء، ولن يتغيّر أي حساب دون هذا الرمز.",
+    ],
+  });
+}
+
+/**
+ * Sent to the old address once the change is made, so a change the owner
+ * did not make does not go unnoticed. [newEmailMasked] is never the full
+ * address.
+ */
+export function buildEmailChangedNotice(newEmailMasked: string): Mail {
+  return render({
+    subject: "تغيّر بريد حسابك في طيّب قلبك",
+    lead: [
+      `نُقل حسابك في طيّب قلبك من هذا البريد إلى ${newEmailMasked}، ` +
+        "ويُدخَل إليه من الآن بالبريد الجديد.",
+    ],
+    after: [
+      "إن لم يكن التغيير منك فردّ على هذه الرسالة لنعيد الحساب إليك.",
+    ],
+  });
+}

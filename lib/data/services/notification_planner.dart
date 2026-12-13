@@ -41,7 +41,6 @@ class ReminderFacts {
     required this.signedIn,
     required this.data,
     required this.hadithTitle,
-    required this.hadithMinutes,
     this.today,
     this.texts = NotificationTexts.defaults,
   });
@@ -51,7 +50,6 @@ class ReminderFacts {
   final bool signedIn;
   final JourneyData data;
   final String? Function(int number) hadithTitle;
-  final int Function(int number) hadithMinutes;
 
   /// The reading day the plan is made on, which a review long overdue is
   /// treated as due on (see [planReviewReminder]). Null leaves every review
@@ -168,7 +166,6 @@ PlannedReminder? planReminder(
     if (harvest.days > 0 && facts.texts.isEnabled(key)) {
       final words = JourneyCopy.harvest(
         days: harvest.days,
-        minutes: harvest.minutes,
         lastWeekMinutes: harvest.lastWeekMinutes,
         texts: facts.texts,
       );
@@ -189,11 +186,7 @@ PlannedReminder? planReminder(
           facts,
           day,
           NotificationKeys.readingToday,
-          (title, number) => JourneyCopy.todaysHadith(
-            title,
-            facts.hadithMinutes(number),
-            facts.texts,
-          ),
+          (title, number) => JourneyCopy.todaysHadith(title, facts.texts),
         ),
       ReminderSlot.evening => _eveningStreak(facts, day),
     };

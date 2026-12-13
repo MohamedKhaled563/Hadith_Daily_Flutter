@@ -13,11 +13,13 @@
  *
  * The same machinery resets a forgotten password: a code to the address,
  * typed in the app with the new password (sendPasswordResetCode,
- * resetPasswordWithCode).
+ * resetPasswordWithCode), and changes a signed-in account's address
+ * (sendEmailChangeCode, confirmEmailChange).
  *
  * Firestore docs this owns (all closed to clients by the catch-all rule):
  *   emailCodes/{uid}               the live code's HMAC, expiry, attempts, sends
  *   passwordResetCodes/{emailHash} the same for a reset, keyed by address
+ *   emailChangeCodes/{uid}         the same for a change of address
  *   emailCodeIps/{ipHash}          one network address's sends in the last day
  *   _emulatorEmailCodes            emulator only: where a test reads the mail
  */
@@ -35,6 +37,7 @@ import {
   accountWaitMs,
   CODE_TTL_MS,
   DAY,
+  MINUTE,
   hashCode,
   ipWaitMs,
   isAcceptablePassword,
@@ -50,6 +53,8 @@ import {
 } from "./codes.js";
 import {
   buildCodeEmail,
+  buildEmailChangeEmail,
+  buildEmailChangedNotice,
   buildProviderEmail,
   buildResetEmail,
   Mail,
@@ -487,6 +492,200 @@ export const resetPasswordWithCode = onCall(
   },
 );
 
+// ---------------------------------------------------- email change ----
+//
+// A signed-in email/password account moves to a new address. The reader
+// types their current password first (the app signs in again with it just
+// before asking), so a phone left unlocked is not enough to take the account.
+// The code goes to the *new* address, which proves the reader reads it, and
+// the old address is told once the change is made.
+//
+// Sending to an address the account does not have yet is what sendEmailCode
+// refuses to do, so the same per-account and per-network limits apply here,
+// and only to an account that has just proved its password.
+
+const changeRef = (uid: string) => db().collection("emailChangeCodes").doc(uid);
+
+/** How long after typing the password a code may still be asked for. */
+const RECENT_SIGN_IN_MS = 15 * MINUTE;
+
+function signedInRecently(request: CallableRequest): boolean {
+  const authTime = Number(request.auth?.token.auth_time ?? 0) * 1000;
+  return Date.now() - authTime <= RECENT_SIGN_IN_MS;
+}
+
+/**
+ * Emails a code to [newEmail], for the signed-in password account.
+ *
+ * Returns one of:
+ *   {status: "sent", resendAfterSeconds, expiresInSeconds}
+ *   {status: "wait", retryAfterSeconds}   a limit applies; nothing was sent
+ *   {status: "taken"}                     another account has that address
+ *   {status: "same"}                      it is already this account's address
+ * and fails with permission-denied when the password was not typed recently.
+ */
+export const sendEmailChangeCode = onCall(
+  {secrets: [GMAIL_APP_PASSWORD, OTP_PEPPER]},
+  async (request) => {
+    const user = await requireUser(request);
+    if (!user.email || !isPasswordAccount(user)) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Only email and password accounts change their address here.",
+      );
+    }
+    if (!signedInRecently(request)) {
+      throw new HttpsError("permission-denied", "Type the password again.");
+    }
+    const newEmail = normalizeEmail(
+      (request.data as {newEmail?: unknown} | null)?.newEmail,
+    );
+    if (!newEmail) {
+      throw new HttpsError("invalid-argument", "A valid email is needed.");
+    }
+    if (newEmail === user.email.toLowerCase()) return {status: "same"};
+    if (await findUser(newEmail)) return {status: "taken"};
+
+    const now = Date.now();
+    const code = newCode();
+    const ref = changeRef(user.uid);
+    const ipRef = db()
+      .collection("emailCodeIps")
+      .doc(shortHash(callerIp(request)));
+
+    const waitMs = await db().runTransaction(async (tx) => {
+      const [snap, ipSnap] = await tx.getAll(ref, ipRef);
+      const sends = recentSends(snap.get("sends"), now);
+      const ipSends = recentSends(ipSnap.get("sends"), now);
+      const wait = Math.max(
+        accountWaitMs(sends, now),
+        ipWaitMs(ipSends, now),
+      );
+      if (wait > 0) return wait;
+
+      tx.set(ref, {
+        hash: hashCode(OTP_PEPPER.value(), `change:${user.uid}`, newEmail, code),
+        email: newEmail,
+        expiresAt: Timestamp.fromMillis(now + CODE_TTL_MS),
+        attempts: 0,
+        sends: [...sends, now],
+      });
+      tx.set(ipRef, {
+        sends: [...ipSends, now],
+        expiresAt: Timestamp.fromMillis(now + DAY),
+      });
+      return 0;
+    });
+
+    if (waitMs > 0) {
+      return {status: "wait", retryAfterSeconds: Math.ceil(waitMs / 1000)};
+    }
+
+    try {
+      await deliver(`change-${user.uid}`, newEmail, buildEmailChangeEmail(code), code);
+    } catch (error) {
+      logger.error("Email change code failed", {
+        uid: user.uid,
+        to: maskEmail(newEmail),
+        error: String(error),
+      });
+      throw new HttpsError("unavailable", "The email could not be sent.");
+    }
+
+    logger.info("Email change code sent", {uid: user.uid, to: maskEmail(newEmail)});
+    return {
+      status: "sent",
+      resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
+      expiresInSeconds: CODE_TTL_MS / 1000,
+    };
+  },
+);
+
+/**
+ * Moves the account to the address the code was sent to, if the code is
+ * right. The new address counts as confirmed (the code proved its inbox),
+ * the users/{uid} mirror follows, and the old address gets a short notice.
+ *
+ * Returns one of:
+ *   {status: "changed", email}
+ *   {status: "wrong", attemptsLeft}
+ *   {status: "taken"}   another account took the address in the meantime
+ *   {status: "expired" | "too-many-attempts" | "no-code"}
+ */
+export const confirmEmailChange = onCall(
+  {secrets: [GMAIL_APP_PASSWORD, OTP_PEPPER]},
+  async (request) => {
+    const user = await requireUser(request);
+    const code = (request.data as {code?: unknown} | null)?.code;
+    if (!isCodeShaped(code)) {
+      throw new HttpsError("invalid-argument", "The code is six digits.");
+    }
+
+    const now = Date.now();
+    const ref = changeRef(user.uid);
+    const check = await db().runTransaction<Check & {email?: string}>(
+      async (tx) => {
+        const snap = await tx.get(ref);
+        const stored = snap.get("hash");
+        const email = snap.get("email");
+        if (typeof stored !== "string" || typeof email !== "string") {
+          return {status: "no-code"};
+        }
+        const expiresAt = snap.get("expiresAt") as Timestamp | undefined;
+        if (!expiresAt || expiresAt.toMillis() <= now) {
+          return {status: "expired"};
+        }
+        const attempts = Number(snap.get("attempts") ?? 0);
+        if (attempts >= MAX_ATTEMPTS) return {status: "too-many-attempts"};
+
+        const expected = hashCode(OTP_PEPPER.value(), `change:${user.uid}`, email, code);
+        if (sameHash(expected, stored)) return {status: "match", email};
+
+        tx.update(ref, {attempts: attempts + 1});
+        const attemptsLeft = MAX_ATTEMPTS - attempts - 1;
+        return attemptsLeft > 0
+          ? {status: "wrong", attemptsLeft}
+          : {status: "too-many-attempts"};
+      },
+    );
+
+    if (check.status !== "match") return check;
+
+    const newEmail = check.email!;
+    const oldEmail = user.email;
+    try {
+      await getAuth().updateUser(user.uid, {email: newEmail, emailVerified: true});
+    } catch (error) {
+      if ((error as {code?: string}).code === "auth/email-already-exists") {
+        await ref.delete();
+        return {status: "taken"};
+      }
+      throw error;
+    }
+    await ref.delete();
+    await db().collection("users").doc(user.uid).set({email: newEmail}, {merge: true});
+    logger.info("Email changed by code", {uid: user.uid, to: maskEmail(newEmail)});
+
+    if (oldEmail) {
+      try {
+        await deliver(
+          `change-notice-${user.uid}`,
+          oldEmail,
+          buildEmailChangedNotice(maskEmail(newEmail)),
+        );
+      } catch (error) {
+        // The change is made; a notice that did not go out is only logged.
+        logger.error("Email change notice failed", {
+          uid: user.uid,
+          to: maskEmail(oldEmail),
+          error: String(error),
+        });
+      }
+    }
+    return {status: "changed", email: newEmail};
+  },
+);
+
 // ---------------------------------------------------------- discard ----
 
 /**
@@ -503,6 +702,7 @@ async function deleteAccountData(uid: string): Promise<void> {
   await db().recursiveDelete(db().collection("users").doc(uid));
   await db().collection("scores").doc(uid).delete();
   await codeRef(uid).delete();
+  await changeRef(uid).delete();
 }
 
 /**

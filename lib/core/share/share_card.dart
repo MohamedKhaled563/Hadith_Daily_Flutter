@@ -250,7 +250,7 @@ class ShareCard extends StatelessWidget {
                     const SizedBox(height: 12),
 
                     const Text(
-                      'طيّب قلبك • الأربعين النووية',
+                      'طيّب قلبك • الأربعون النووية',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: kSans,

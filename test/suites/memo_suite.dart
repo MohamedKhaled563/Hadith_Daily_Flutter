@@ -568,7 +568,6 @@ void memoSuite() {
           signedIn: true,
           data: data,
           hadithTitle: (n) => hadiths.getByNumber(n)?.title,
-          hadithMinutes: (_) => 2,
         );
 
     const reading = JourneyData(
@@ -681,7 +680,6 @@ void memoSuite() {
               signedIn: true,
               data: overdue,
               hadithTitle: (n) => hadiths.getByNumber(n)?.title,
-              hadithMinutes: (_) => 2,
               today: '2026-11-30',
             ),
             at: at,
@@ -732,7 +730,6 @@ void memoSuite() {
           signedIn: true,
           data: reading,
           hadithTitle: (_) => null,
-          hadithMinutes: (_) => 2,
         ),
         at: DateTime(2026, 11, 8, 9),
       )!;
@@ -746,7 +743,6 @@ void memoSuite() {
           signedIn: false,
           data: reading,
           hadithTitle: (n) => hadiths.getByNumber(n)?.title,
-          hadithMinutes: (_) => 2,
         ),
         at: DateTime(2026, 11, 8, 9),
       );

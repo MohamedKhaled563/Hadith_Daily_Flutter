@@ -570,9 +570,13 @@ class PosterBoardRow {
   final String? value;
 }
 
-/// The weekly board as a poster: an honour roll, emerald under gold, so it
+/// The weekly board as a poster: an honour roll under a gold frame, so it
 /// looks like nothing else the app sends. Names only, as the board shows
 /// them to everyone; the reader's own name is not singled out.
+///
+/// It follows the mode the reader chose, as the board's card does: emerald
+/// in dark mode, warm gold leaf in light mode. It used to be emerald always,
+/// so a reader in light mode shared a dark card they had never seen.
 class BoardPoster extends StatelessWidget {
   const BoardPoster({
     super.key,
@@ -580,9 +584,13 @@ class BoardPoster extends StatelessWidget {
     required this.weekLabel,
     required this.listLabel,
     required this.rows,
+    this.dark = false,
   });
 
   final PosterFormat format;
+
+  /// Emerald rather than gold leaf: the reader is in dark mode.
+  final bool dark;
 
   /// «أسبوع ٧ – ١٣ نوفمبر».
   final String weekLabel;
@@ -598,11 +606,22 @@ class BoardPoster extends StatelessWidget {
   static const _goldPale = Color(0xFFF0D88E);
   static const _cream = Color(0xFFF7F1E2);
   static const _creamSoft = Color(0xFFCFDDD3);
+  /// Gold leaf, as [HonorCard.lightColors].
+  static const _leafTop = Color(0xFFFFFAEB);
+  static const _leaf = Color(0xFFF8EBC4);
+  static const _leafDeep = Color(0xFFF2DFAA);
   static const _medals = [
     Color(0xFFD9A521),
     Color(0xFFA7ADB4),
     Color(0xFFB87333),
   ];
+
+  /// The title, list name and values: pale gold on emerald, deep gold on
+  /// the leaf.
+  Color get _accent => dark ? _goldPale : _gold;
+
+  /// The dates and the line under the name.
+  Color get _soft => dark ? _creamSoft : _green;
 
   @override
   Widget build(BuildContext context) {
@@ -614,23 +633,25 @@ class BoardPoster extends StatelessWidget {
       child: SizedBox.fromSize(
         size: format.size,
         child: Material(
-          color: _emerald,
+          color: dark ? _emerald : _leaf,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_emeraldTop, _emerald, _emeraldDeep],
+                    colors: dark
+                        ? const [_emeraldTop, _emerald, _emeraldDeep]
+                        : const [_leafTop, _leaf, _leafDeep],
                   ),
                 ),
               ),
               Positioned.fill(
                 child: CustomPaint(
                   painter: IslamicWatermarkPainter(
-                    color: const Color(0x26D9A521),
+                    color: Color(dark ? 0x26D9A521 : 0x29B0841A),
                   ),
                 ),
               ),
@@ -713,18 +734,18 @@ class BoardPoster extends StatelessWidget {
                         fontSize: tall ? 32 : 26,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
-                        color: _goldPale,
+                        color: _accent,
                       ),
                     ),
                     Text(
                       weekLabel,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: kSans,
                         fontSize: 12.5,
                         height: 1.4,
                         fontWeight: FontWeight.w700,
-                        color: _creamSoft,
+                        color: _soft,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -742,12 +763,12 @@ class BoardPoster extends StatelessWidget {
                       ),
                       child: Text(
                         listLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: kSans,
                           fontSize: 12,
                           height: 1.5,
                           fontWeight: FontWeight.w800,
-                          color: _goldPale,
+                          color: _accent,
                         ),
                       ),
                     ),
@@ -768,7 +789,7 @@ class BoardPoster extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'طيّب قلبك',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -776,11 +797,11 @@ class BoardPoster extends StatelessWidget {
                         fontSize: 13,
                         height: 1.3,
                         fontWeight: FontWeight.w800,
-                        color: _goldPale,
+                        color: _accent,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
+                    Text(
                       JourneyCopy.posterFindUs,
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -788,7 +809,7 @@ class BoardPoster extends StatelessWidget {
                         fontSize: 10.5,
                         height: 1.3,
                         fontWeight: FontWeight.w600,
-                        color: _creamSoft,
+                        color: _soft,
                       ),
                     ),
                   ],
@@ -812,11 +833,11 @@ class BoardPoster extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         color: medal == null
-            ? const Color(0x0FFFFFFF)
-            : medal.withValues(alpha: .16),
+            ? Color(dark ? 0x0FFFFFFF : 0x80FFFFFF)
+            : medal.withValues(alpha: dark ? .16 : .22),
         border: Border.all(
           color: medal == null
-              ? const Color(0x22F0D88E)
+              ? Color(dark ? 0x22F0D88E : 0x40B0841A)
               : medal.withValues(alpha: .55),
         ),
       ),
@@ -830,7 +851,9 @@ class BoardPoster extends StatelessWidget {
               shape: BoxShape.circle,
               color: medal,
               border: Border.all(
-                color: medal == null ? const Color(0x88F0D88E) : _emeraldDeep,
+                color: medal == null
+                    ? Color(dark ? 0x88F0D88E : 0x99B0841A)
+                    : _emeraldDeep,
               ),
             ),
             child: Text(
@@ -840,7 +863,7 @@ class BoardPoster extends StatelessWidget {
                 fontSize: tall ? 14 : 12,
                 height: 1,
                 fontWeight: FontWeight.w800,
-                color: medal == null ? _goldPale : _emerald,
+                color: medal == null ? _accent : _emerald,
               ),
             ),
           ),
@@ -855,7 +878,7 @@ class BoardPoster extends StatelessWidget {
                 fontSize: tall ? 15.5 : 13.5,
                 height: 1.2,
                 fontWeight: rank <= 3 ? FontWeight.w800 : FontWeight.w600,
-                color: _cream,
+                color: dark ? _cream : _ink,
               ),
             ),
           ),
@@ -867,7 +890,7 @@ class BoardPoster extends StatelessWidget {
                 fontSize: tall ? 14 : 12.5,
                 height: 1.2,
                 fontWeight: FontWeight.w800,
-                color: _goldPale,
+                color: _accent,
               ),
             ),
         ],

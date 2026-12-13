@@ -154,7 +154,7 @@ class _HadithListScreenState extends State<HadithListScreen> {
           Semantics(
             header: true,
             child: Text(
-              _showOnlyFavorites ? 'الأحاديث المحفوظة' : 'الأربعين النووية',
+              _showOnlyFavorites ? 'الأحاديث المحفوظة' : 'الأربعون النووية',
               textAlign: TextAlign.center,
               style: textTheme.headlineMedium,
             ),
