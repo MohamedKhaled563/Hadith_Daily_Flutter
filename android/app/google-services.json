@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "305295927502-4tm13545r599nsu3rsl7pn1ardfdqgmf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prodktstudio.haddathana",
+            "certificate_hash": "d6620a05648e3c916615b334b93fdc6d7325f334"
+          }
+        },
+        {
           "client_id": "305295927502-iv2i2tjbc2o5fn5eqpf3r77do9htcejf.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
