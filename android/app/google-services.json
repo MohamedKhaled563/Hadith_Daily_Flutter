@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "305295927502-1i4qdt0oshkk40dhrvilpbmmbd2aak3d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prodktstudio.haddathana",
+            "certificate_hash": "5e4604f9f0014a5a3ea1d92d99f8d69fe56ca767"
+          }
+        },
+        {
+          "client_id": "305295927502-4ejsgjm2mu88r3qrhu3aajvfuf5a66bf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prodktstudio.haddathana",
+            "certificate_hash": "1d73c8df8bb531b2b2728a0a41b97fdbd0741fbd"
+          }
+        },
+        {
           "client_id": "305295927502-4tm13545r599nsu3rsl7pn1ardfdqgmf.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -27,6 +43,14 @@
           "android_info": {
             "package_name": "com.prodktstudio.haddathana",
             "certificate_hash": "c8cbed26a1ba38c28429ffe455f86092d37e9a92"
+          }
+        },
+        {
+          "client_id": "305295927502-o5m70hrmn48ih9nsjulnj1uctf3jg25g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prodktstudio.haddathana",
+            "certificate_hash": "bcd6af2297e14afc6ee72e1336250412e7817fdb"
           }
         },
         {

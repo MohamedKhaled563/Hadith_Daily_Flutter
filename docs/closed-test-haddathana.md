@@ -42,9 +42,15 @@ This is the new Play app (id 4974528568292921094). Its closed test starts the 12
 
 Play re-signs the app with its own key, so Google sign-in only works once that key is in Firebase.
 
-1. **Test and release → App signing:** copy the SHA-1 and SHA-256 of the key Play really uses. The "Latest" copy buttons can show a key that is not used yet; see the 7 Dec note in the old app's history.
-2. Add both to the Firebase Android app `1:305295927502:android:d7176815970f060cc8089f`, then refresh `android/app/google-services.json`.
-3. Install the app from Play on a device. Check the signer with `apksigner verify --print-certs` on the installed APK, then try Google sign-in.
+Done on 13 Dec 2026. Play lists three signing keys for this app, so all three pairs are registered in Firebase for Android app `1:305295927502:android:d7176815970f060cc8089f`, and `google-services.json` is refreshed:
+
+| Key | SHA-1 | SHA-256 |
+| --- | --- | --- |
+| Previous signing key, first used 13 Dec 09:41 (in Digital Asset Links) | `BC:D6:AF:22:97:E1:4A:FC:6E:E7:2E:13:36:25:04:12:E7:81:7F:DB` | `4D:74:E1:77:…:87:F6:02:BE` |
+| "In use" classical key | `5E:46:04:F9:F0:01:4A:5A:3E:A1:D9:2D:99:F8:D6:9F:E5:6C:A7:67` | `3B:86:0A:02:…:37:05:D1:6C` |
+| "In use" post-quantum key | `1D:73:C8:DF:8B:B5:31:B2:B2:72:8A:0A:41:B9:7F:DB:D0:74:1F:BD` | `AA:71:26:65:…:EB:E8:D4:B8` |
+
+Still to do once Google approves: install the app from Play on a device, check the signer with `apksigner verify --print-certs` on the installed APK, then try Google sign-in.
 
 ## Message to the testers (Arabic)
 
@@ -67,7 +73,7 @@ https://play.google.com/apps/testing/com.prodktstudio.haddathana
 جزاكم الله خيراً.
 ```
 
-The opt-in link works only after Google approves the closed test.
+The opt-in link works only after Google approves the closed test. Release 1.0.0 was sent for review on 13 Dec 2026, to the four email lists (Testers list, list 2, list3, list 4) in 178 countries. Google approved and published it the same day, so both links are live: the web opt-in link above, and on Android `https://play.google.com/store/apps/details?id=com.prodktstudio.haddathana`.
 
 ## After that
 
