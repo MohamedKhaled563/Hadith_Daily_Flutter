@@ -126,7 +126,7 @@ class _PosterFrame extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'طيّب قلبك',
+                      'حدّثنا',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: kSans,
@@ -790,7 +790,7 @@ class BoardPoster extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'طيّب قلبك',
+                      'حدّثنا',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: kSans,

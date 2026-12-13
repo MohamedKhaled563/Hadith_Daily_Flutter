@@ -65,12 +65,17 @@ const _reservedNames = [
   'الإدارة',
   'ادارة',
   'إدارة',
+  'حدثنا',
   'طيب قلبك',
   'طيّب قلبك',
   'admin',
   'moderator',
   'support',
 ];
+
+/// [s] without Arabic harakat (fathatan to sukun, shadda included) or tatweel.
+String _withoutMarks(String s) =>
+    s.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '');
 
 /// A nickname as it is kept: trimmed, with runs of spaces made one.
 String cleanNickname(String raw) => raw.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -94,8 +99,11 @@ String? nicknameProblem(String raw) {
     return 'لا روابط في الاسم.';
   }
   if (name == kAnonymousName) return 'اختر اسماً خاصاً بك.';
+  // Harakat and tatweel are dropped on both sides, so «حدّثنا», «حدَّثنا»
+  // and «حدثنا» all match the one spelling kept in the list.
+  final bare = _withoutMarks(lower);
   for (final reserved in _reservedNames) {
-    if (lower.contains(reserved.toLowerCase())) {
+    if (bare.contains(_withoutMarks(reserved.toLowerCase()))) {
       return 'هذا الاسم محجوز، اختر غيره.';
     }
   }

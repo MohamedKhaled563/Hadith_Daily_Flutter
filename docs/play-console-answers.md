@@ -1,4 +1,4 @@
-# Play Console — the exact answers for طيّب قلبك
+# Play Console — the exact answers for حدّثنا
 
 Every answer below is traceable to a call site in this repo, not to a
 template. Where a form offers a tempting shortcut that would be wrong, the
@@ -164,7 +164,7 @@ Set the default language to **Arabic**, then paste these.
 ### App name (30 characters max)
 
 ```
-طيِّب قلبك
+حدّثنا
 ```
 
 ### Short description (80 characters max)
@@ -176,7 +176,7 @@ Set the default language to **Arabic**, then paste these.
 ### Full description (4000 characters max)
 
 ```
-«طيِّب قلبك» تطبيق هادئ للتأمل اليومي في أحاديث الأربعين النووية للإمام النووي رحمه الله.
+«حدّثنا» تطبيق هادئ للتأمل اليومي في أحاديث الأربعين النووية للإمام النووي رحمه الله.
 
 في كل يوم رسالة واحدة: حديث نبوي مع شرح ميسّر وتأمل قصير يربطه بحياتك. لا إشعارات مزعجة، ولا محتوى لا نهائي يستهلك وقتك — رسالة واحدة تقرؤها في دقيقة، وتبقى معك بقية اليوم.
 
@@ -208,6 +208,8 @@ Set the default language to **Arabic**, then paste these.
 لا إعلانات، ولا أدوات تتبّع، ولا تحليلات. لا نجمع موقعك ولا جهات اتصالك ولا صورك. يمكنك حذف حسابك وكل بياناتك من داخل التطبيق في أي وقت.
 
 نسأل الله أن ينفع به، وأن يجعله صدقة جارية.
+
+كان اسم التطبيق من قبل «طيِّب قلبك».
 ```
 
 > The description above is written to be accurate, not promotional. Play

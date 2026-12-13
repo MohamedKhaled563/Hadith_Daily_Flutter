@@ -20,7 +20,7 @@ import 'package:integration_test/integration_test.dart';
 /// Requires POST_NOTIFICATIONS to already be granted, otherwise the API 33+
 /// request would block on a system dialog nobody is here to tap:
 ///
-///   `adb -s ID shell pm grant com.prodktstudio.tayebqalbak android.permission.POST_NOTIFICATIONS`
+///   `adb -s ID shell pm grant com.prodktstudio.haddathana android.permission.POST_NOTIFICATIONS`
 class _FixedPool implements NotificationDataSource {
   @override
   Future<List<Map<String, dynamic>>> loadActiveMessages() async => const [

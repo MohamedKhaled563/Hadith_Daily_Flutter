@@ -55,7 +55,7 @@ function Run($name, $command, $minutes) {
   $deadline = (Get-Date).AddMinutes($minutes)
   while ((Get-Date) -lt $deadline -and $job.State -eq 'Running') {
     Start-Sleep -Seconds 4
-    & $adb -s $Device shell pm grant com.prodktstudio.tayebqalbak android.permission.POST_NOTIFICATIONS 2>$null | Out-Null
+    & $adb -s $Device shell pm grant com.prodktstudio.haddathana android.permission.POST_NOTIFICATIONS 2>$null | Out-Null
   }
   if ($job.State -eq 'Running') { "  TIMED OUT after $minutes min"; $script:failed += $name }
   Stop-Job $job -ErrorAction SilentlyContinue
@@ -102,7 +102,7 @@ if (-not $Quick) {
   $deadline = (Get-Date).AddMinutes(5)
   while ((Get-Date) -lt $deadline -and $job.State -eq 'Running') {
     Start-Sleep -Seconds 4
-    & $adb -s $Device shell pm grant com.prodktstudio.tayebqalbak android.permission.POST_NOTIFICATIONS 2>$null | Out-Null
+    & $adb -s $Device shell pm grant com.prodktstudio.haddathana android.permission.POST_NOTIFICATIONS 2>$null | Out-Null
     $posted = & $adb -s $Device shell "dumpsys notification --noredact | grep -c reading_journey" 2>$null
     if ("$posted".Trim() -eq '0') { continue }
     & $adb -s $Device shell cmd statusbar expand-notifications 2>$null | Out-Null

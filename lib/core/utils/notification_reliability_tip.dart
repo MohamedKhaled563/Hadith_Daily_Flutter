@@ -154,7 +154,7 @@ class NotificationReliabilityTip {
 
   static String _bodyText({required bool isXiaomiFamily}) {
     if (Platform.isIOS) {
-      return 'تأكد من تفعيل الإشعارات لتطبيق «طيّب قلبك» من الإعدادات، '
+      return 'تأكد من تفعيل الإشعارات لتطبيق «حدّثنا» من الإعدادات، '
           'وتحقق من أن وضع «التركيز» (Focus) أو «عدم الإزعاج» لا يكتم '
           'إشعاراته في الأوقات التي اخترتها للتذكير.';
     }
@@ -168,7 +168,7 @@ class NotificationReliabilityTip {
       buffer.write(
         '\n\nعلى وجه الخصوص، جهازك يعمل بنظام MIUI (شاومي/Redmi/POCO): '
         'افتح تطبيق «الأمان» (Security) ← الأذونات ← بدء التشغيل التلقائي '
-        '(Autostart)، وفعّله لتطبيق «طيّب قلبك».',
+        '(Autostart)، وفعّله لتطبيق «حدّثنا».',
       );
     }
     return buffer.toString();

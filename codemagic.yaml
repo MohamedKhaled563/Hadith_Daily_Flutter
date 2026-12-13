@@ -12,7 +12,7 @@
 #   1. An App Store Connect API key, added in Codemagic under
 #      Team settings -> Integrations -> Developer Portal, and named exactly
 #      as in `integrations:` below.
-#   2. The App ID com.prodktstudio.tayebqalbak registered in the Apple
+#   2. The App ID com.prodktstudio.haddathana registered in the Apple
 #      Developer portal with the "Sign in with Apple" capability turned on
 #      (ios/Runner/Runner.entitlements asks for it, so signing fails without).
 
@@ -44,22 +44,22 @@ workflows:
           rm -rf Payload
           mkdir Payload
           cp -R Runner.app Payload/
-          zip -qry "$CM_BUILD_DIR/tayebqalbak-unsigned.ipa" Payload
+          zip -qry "$CM_BUILD_DIR/haddathana-unsigned.ipa" Payload
     artifacts:
-      - tayebqalbak-unsigned.ipa
+      - haddathana-unsigned.ipa
 
   ios-release:
     name: iOS release (TestFlight)
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: Tayeb Qalbak ASC key
+      app_store_connect: Haddathana ASC key
     environment:
       flutter: stable
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.prodktstudio.tayebqalbak
+        bundle_identifier: com.prodktstudio.haddathana
     scripts:
       - name: Apply the fetched signing profiles to the Xcode project
         script: xcode-project use-profiles

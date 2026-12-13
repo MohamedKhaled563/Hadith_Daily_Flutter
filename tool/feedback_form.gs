@@ -1,9 +1,9 @@
-// Builds the reader feedback Google Form for طيّب قلبك.
+// Builds the reader feedback Google Form for حدّثنا.
 // Paste into https://script.google.com (new project), then Run > createFeedbackForm.
 // The form's links are printed in the execution log.
 
 function createFeedbackForm() {
-  var form = FormApp.create('رأيك في تطبيق طيّب قلبك');
+  var form = FormApp.create('رأيك في تطبيق «حدّثنا»');
   form.setDescription(
     'شكرًا إنك جربت التطبيق 🤍\n' +
     'الأسئلة سهلة وهتاخد منك دقيقتين بس، ورأيك هيفرق معانا جدًا.'

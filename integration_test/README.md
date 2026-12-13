@@ -62,7 +62,7 @@ there is nobody to tap the system dialog — the run simply hangs on it (one
 observed run sat there for 8m44s). Grant it before starting:
 
 ```bash
-adb -s <device-id> shell pm grant com.prodktstudio.tayebqalbak android.permission.POST_NOTIFICATIONS
+adb -s <device-id> shell pm grant com.prodktstudio.haddathana android.permission.POST_NOTIFICATIONS
 ```
 
 Note that the harness reinstalls the app on each run, which clears runtime
@@ -122,13 +122,13 @@ assert that the drawable *resolves* (a missing one makes `show()` throw
 back from the system while a notification is showing:
 
 ```bash
-adb -s <device-id> shell dumpsys notification --noredact | grep -A18 tayebqalbak | grep icon
+adb -s <device-id> shell dumpsys notification --noredact | grep -A18 haddathana | grep icon
 ```
 
 That prints something like:
 
 ```
-icon=Icon(typ=RESOURCE pkg=com.prodktstudio.tayebqalbak id=0x7f080082)
+icon=Icon(typ=RESOURCE pkg=com.prodktstudio.haddathana id=0x7f080082)
 ```
 
 Resolve the id against the built APK:
@@ -159,7 +159,7 @@ messages of the day weeks after the run that seeded them. So after any run
 against the emulators:
 
 ```bash
-adb -s <device-id> shell pm clear com.prodktstudio.tayebqalbak
+adb -s <device-id> shell pm clear com.prodktstudio.haddathana
 ```
 
 Seed Arabic from a UTF-8 file (`curl --data-binary @seed.json`), never inline

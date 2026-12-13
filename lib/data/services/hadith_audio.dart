@@ -42,7 +42,7 @@ class HadithAudio {
   static Future<void> init() async {
     try {
       await JustAudioBackground.init(
-        androidNotificationChannelId: 'com.prodktstudio.tayebqalbak.audio',
+        androidNotificationChannelId: 'com.prodktstudio.haddathana.audio',
         androidNotificationChannelName: 'الاستماع إلى الحديث',
         androidNotificationIcon: 'drawable/ic_stat_notify',
         androidNotificationOngoing: true,

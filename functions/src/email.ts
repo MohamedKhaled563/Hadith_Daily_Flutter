@@ -8,7 +8,7 @@
  * wording that does not assume the reader is a man.
  */
 
-export const SENDER_NAME = "طيّب قلبك";
+export const SENDER_NAME = "حدّثنا";
 
 export interface Mail {
   subject: string;
@@ -27,7 +27,7 @@ interface Parts {
 
 function render({subject, lead, code, after}: Parts): Mail {
   const greeting = "السلام عليكم،";
-  const signature = "طيّب قلبك";
+  const signature = "حدّثنا";
 
   const text = [
     greeting,
@@ -69,8 +69,8 @@ ${after.map((p, i) => paragraph(p, i === after.length - 1)).join("\n")}
 /** Confirms the address of a new email/password account. */
 export function buildCodeEmail(code: string): Mail {
   return render({
-    subject: `رمز تأكيد بريدك في طيّب قلبك: ${code}`,
-    lead: ["هذا رمز تأكيد بريدك في طيّب قلبك:"],
+    subject: `رمز تأكيد بريدك في تطبيق «حدّثنا»: ${code}`,
+    lead: ["هذا رمز تأكيد بريدك في تطبيق «حدّثنا»:"],
     code,
     after: [
       "الرمز صالح لعشر دقائق، ويُكتب في شاشة التأكيد داخل التطبيق.",
@@ -82,8 +82,8 @@ export function buildCodeEmail(code: string): Mail {
 /** Lets an email/password account choose a new password. */
 export function buildResetEmail(code: string): Mail {
   return render({
-    subject: `رمز إعادة تعيين كلمة المرور في طيّب قلبك: ${code}`,
-    lead: ["هذا رمز إعادة تعيين كلمة المرور لحسابك في طيّب قلبك:"],
+    subject: `رمز إعادة تعيين كلمة المرور في تطبيق «حدّثنا»: ${code}`,
+    lead: ["هذا رمز إعادة تعيين كلمة المرور لحسابك في تطبيق «حدّثنا»:"],
     code,
     after: [
       "الرمز صالح لعشر دقائق، ويُكتب في التطبيق مع كلمة المرور الجديدة.",
@@ -101,9 +101,9 @@ export function buildProviderEmail(provider: "Google" | "Apple"): Mail {
   const button =
     provider === "Google" ? "«المتابعة باستخدام Google»" : "«المتابعة باستخدام Apple»";
   return render({
-    subject: "الدخول إلى حسابك في طيّب قلبك",
+    subject: "الدخول إلى حسابك في تطبيق «حدّثنا»",
     lead: [
-      `وصلنا طلب لإعادة تعيين كلمة المرور لهذا البريد، لكن حسابك في طيّب قلبك لا يستخدم كلمة مرور، بل يُدخَل إليه عبر ${provider}.`,
+      `وصلنا طلب لإعادة تعيين كلمة المرور لهذا البريد، لكن حسابك في تطبيق «حدّثنا» لا يستخدم كلمة مرور، بل يُدخَل إليه عبر ${provider}.`,
       `للدخول يكفي اختيار ${button} في شاشة تسجيل الدخول.`,
     ],
     after: ["إن لم يكن الطلب منك فلا حاجة لفعل شيء."],
@@ -113,8 +113,8 @@ export function buildProviderEmail(provider: "Google" | "Apple"): Mail {
 /** Confirms a new address for an account that is moving to it. */
 export function buildEmailChangeEmail(code: string): Mail {
   return render({
-    subject: `رمز تأكيد بريدك الجديد في طيّب قلبك: ${code}`,
-    lead: ["طلبت نقل حسابك في طيّب قلبك إلى هذا البريد، وهذا رمز التأكيد:"],
+    subject: `رمز تأكيد بريدك الجديد في تطبيق «حدّثنا»: ${code}`,
+    lead: ["طلبت نقل حسابك في تطبيق «حدّثنا» إلى هذا البريد، وهذا رمز التأكيد:"],
     code,
     after: [
       "الرمز صالح لعشر دقائق، ويُكتب في شاشة تعديل الحساب داخل التطبيق.",
@@ -130,9 +130,9 @@ export function buildEmailChangeEmail(code: string): Mail {
  */
 export function buildEmailChangedNotice(newEmailMasked: string): Mail {
   return render({
-    subject: "تغيّر بريد حسابك في طيّب قلبك",
+    subject: "تغيّر بريد حسابك في تطبيق «حدّثنا»",
     lead: [
-      `نُقل حسابك في طيّب قلبك من هذا البريد إلى ${newEmailMasked}، ` +
+      `نُقل حسابك في تطبيق «حدّثنا» من هذا البريد إلى ${newEmailMasked}، ` +
         "ويُدخَل إليه من الآن بالبريد الجديد.",
     ],
     after: [

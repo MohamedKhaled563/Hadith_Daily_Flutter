@@ -9,7 +9,7 @@ class AppLinks {
   const AppLinks._();
 
   static const String playStore =
-      'https://play.google.com/store/apps/details?id=com.prodktstudio.tayebqalbak';
+      'https://play.google.com/store/apps/details?id=com.prodktstudio.haddathana';
 
   // TODO(ios-app-link): Apple's numeric App Store id only exists once this
   // app is registered in App Store Connect (My Apps -> + -> New App) — it's

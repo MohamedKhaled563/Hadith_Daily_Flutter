@@ -79,7 +79,7 @@ class ShareService {
 
       final dir = await getTemporaryDirectory();
       final file = File(
-        '${dir.path}/tayyib-qalbak-${DateTime.now().millisecondsSinceEpoch}.png',
+        '${dir.path}/haddathana-${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(bytes, flush: true);
 
@@ -126,7 +126,7 @@ class ShareService {
       buffer.write('\n\n');
       buffer.write(number == null ? title : 'الحديث $number: $title');
     }
-    buffer.write('\nمن تطبيق «طيّب قلبك»');
+    buffer.write('\nمن تطبيق «حدّثنا»');
     final link = AppLinks.storeLink;
     if (link != null) buffer.write('\n$link');
     return buffer.toString();

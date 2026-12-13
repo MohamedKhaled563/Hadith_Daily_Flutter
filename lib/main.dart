@@ -133,7 +133,7 @@ class _HadithAppState extends State<HadithApp> with WidgetsBindingObserver {
       builder: (context, child) {
         return MaterialApp(
           navigatorKey: navigatorKey,
-          title: 'طيِّب قلبك',
+          title: 'حدّثنا',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
