@@ -1,5 +1,5 @@
 {
-  "name": "tayebqalbak-functions",
+  "name": "haddathana-functions",
   "private": true,
   "description": "Server side of the email confirmation code (see docs/email-verification-audit.md).",
   "main": "lib/index.js",

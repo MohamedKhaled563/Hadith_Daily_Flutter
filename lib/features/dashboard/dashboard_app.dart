@@ -20,7 +20,7 @@ class DashboardApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'لوحة الإشراف — طيّب قلبك',
+      title: 'لوحة الإشراف — حدّثنا',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -278,7 +278,7 @@ class _SignInScreenState extends State<_SignInScreen> {
                     'لوحة الإشراف',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
-                  const Text('طيّب قلبك — للمشرفين والمديرين'),
+                  const Text('حدّثنا — للمشرفين والمديرين'),
                   const SizedBox(height: 24),
                   TextField(
                     controller: _emailController,
@@ -452,7 +452,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
                 height: kToolbarHeight,
                 child: Center(
                   child: Text(
-                    'لوحة الإشراف — طيّب قلبك',
+                    'لوحة الإشراف — حدّثنا',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                   ),
                 ),

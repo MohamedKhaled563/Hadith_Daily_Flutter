@@ -38,7 +38,7 @@ if (flutterVersionName == null) {
 }
 
 android {
-    namespace = "com.prodktstudio.tayebqalbak"
+    namespace = "com.prodktstudio.haddathana"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -55,7 +55,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.prodktstudio.tayebqalbak"
+        applicationId = "com.prodktstudio.haddathana"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutterVersionCode.toInteger()

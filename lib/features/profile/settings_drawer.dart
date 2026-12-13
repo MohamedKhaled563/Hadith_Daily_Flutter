@@ -122,7 +122,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
   void _showAboutSheet() {
     showBotanicalSheet<void>(
       context: context,
-      title: 'عن تطبيق «طيّب قلبك»',
+      title: 'عن تطبيق «حدّثنا»',
       child: Builder(
         builder: (sheetContext) {
           final palette = sheetContext.palette;
@@ -133,7 +133,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '«طيّب قلبك» تطبيق روحي وتأملي يقرّب أحاديث الأربعين النووية '
+                '«حدّثنا» تطبيق روحي وتأملي يقرّب أحاديث الأربعين النووية '
                 'لحياتنا اليومية، ويستخلص الهدايات والرسائل القلبية التي تبث '
                 'السكينة والنور في النفوس.',
                 style: textTheme.bodyMedium,

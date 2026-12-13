@@ -31,7 +31,7 @@ class JourneyCopy {
 
   /// On every poster. A Status or a Story drops the caption and its link, so
   /// the image has to say how to find the app by itself.
-  static const posterFindUs = 'ابحث عن «طيّب قلبك» في متجر التطبيقات';
+  static const posterFindUs = 'ابحث عن «حدّثنا» في متجر التطبيقات';
 
   static const posterInvitation = 'اقرأ معي الأربعين النووية';
 
@@ -39,7 +39,7 @@ class JourneyCopy {
     final progress = count == 0
         ? 'بدأت قراءة الأربعين النووية'
         : 'قرأت ${toArabicDigits(count)} من ٤٢ حديثاً من الأربعين النووية';
-    return '$progress في تطبيق «طيّب قلبك»، فاقرأ معي.${_linkLine(link)}';
+    return '$progress في تطبيق «حدّثنا»، فاقرأ معي.${_linkLine(link)}';
   }
 
   /// Sent beside a milestone poster: the milestone's own message, exactly as
@@ -163,7 +163,7 @@ class JourneyCopy {
   static String harvestCaption(Harvest harvest, String? link) =>
       'هذا الأسبوع: حضرت ${toArabicDigits(harvest.days)} من ٧ أيام، '
       'وجمعت ${toArabicDigits(harvest.points)} نقطة مع الأربعين النووية في تطبيق '
-      '«طيّب قلبك»، فاقرأ معي.${_linkLine(link)}';
+      '«حدّثنا»، فاقرأ معي.${_linkLine(link)}';
 
   /// Sent beside the journey's harvest: the three numbers رحلتي shows for
   /// the whole journey, memorized only once there is one.
@@ -178,12 +178,12 @@ class JourneyCopy {
         : '، وحفظت ${toArabicDigits(memorized)} من ٤٢ حديثاً';
     return 'حصادي مع الأربعين النووية حتى الآن: أفضل استمرارية '
         '${arabicDayCount(bestStreak)}، و${toArabicDigits(points)} نقطة$held، '
-        'في تطبيق «طيّب قلبك»، فاقرأ معي.${_linkLine(link)}';
+        'في تطبيق «حدّثنا»، فاقرأ معي.${_linkLine(link)}';
   }
 
   /// Sent beside the weekly board's poster.
   static String boardCaption(String week, String? link) =>
-      'لوحة أسبوع $week في تطبيق «طيّب قلبك»: قراء يجتمعون على الأربعين '
+      'لوحة أسبوع $week في تطبيق «حدّثنا»: قراء يجتمعون على الأربعين '
       'النووية كل أسبوع. اقرأ معنا.${_linkLine(link)}';
 
   /// Memorizing. Plain about what the app can know: the reader says whether

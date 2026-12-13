@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// sheet, and the artwork that a poster only has if it was decoded in time.
 /// Each poster is left in the app's cache folder to be looked at:
 ///
-///     adb exec-out run-as com.prodktstudio.tayebqalbak cat cache/poster-tree-story.png > out.png
+///     adb exec-out run-as com.prodktstudio.haddathana cat cache/poster-tree-story.png > out.png
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 

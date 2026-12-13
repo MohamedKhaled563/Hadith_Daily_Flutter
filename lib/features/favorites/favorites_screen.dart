@@ -379,7 +379,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         // leaving it would be a second control for one action.
                         TapTarget(
                           onTap: () => _copyText(
-                            '« ${insight.displayMessage} »\n— طيّب قلبك',
+                            '« ${insight.displayMessage} »\n— تطبيق «حدّثنا»',
                           ),
                           semanticLabel: 'نسخ الرسالة',
                           child: Icon(
