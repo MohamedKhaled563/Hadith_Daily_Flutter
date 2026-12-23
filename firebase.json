@@ -19,6 +19,7 @@
   },
   "hosting": {
     "public": "build/web",
+    "predeploy": ["flutter build web -t lib/main_dashboard.dart"],
     "ignore": [
       "firebase.json",
       "**/.*",
